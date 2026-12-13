@@ -49,6 +49,17 @@ const notificationRoutes = require('./routes/notifications');
 app.use('/api/trash', require('./routes/trash'));
 app.use('/api/notifications', notificationRoutes);
 
+const path = require('path');
+
+const path = require('path');
+
+// تقديم ملفات React المبنية
+app.use(express.static(path.join(__dirname, 'client', 'dist')));
+
+// أي مسار غير معروف (مثل /login أو /dashboard) سيتم توجيهه إلى React
+app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, 'client', 'dist', 'index.html'));
+});
 app.listen(PORT, () => {
   console.log(`🚀 الخادم يعمل على http://localhost:${PORT}`);
 });
