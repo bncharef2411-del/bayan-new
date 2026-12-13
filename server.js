@@ -51,8 +51,6 @@ app.use('/api/notifications', notificationRoutes);
 
 const path = require('path');
 
-const path = require('path');
-
 // تقديم ملفات React المبنية
 app.use(express.static(path.join(__dirname, 'client', 'dist')));
 
@@ -63,6 +61,7 @@ app.get('*', (req, res) => {
 app.listen(PORT, () => {
   console.log(`🚀 الخادم يعمل على http://localhost:${PORT}`);
 });
+
 
 
 
