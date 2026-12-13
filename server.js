@@ -55,12 +55,13 @@ const path = require('path');
 app.use(express.static(path.join(__dirname, 'client', 'dist')));
 
 // أي مسار غير معروف (مثل /login أو /dashboard) سيتم توجيهه إلى React
-app.get('*', (req, res) => {
+app.get(/(.*)/, (req, res) => {
     res.sendFile(path.join(__dirname, 'client', 'dist', 'index.html'));
 });
 app.listen(PORT, () => {
   console.log(`🚀 الخادم يعمل على http://localhost:${PORT}`);
 });
+
 
 
 
