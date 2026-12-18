@@ -19,10 +19,10 @@ import PrintParticipation from './pages/PrintParticipation';
 import ParentDashboard from './pages/ParentDashboard';
 import Parents from './pages/Parents';
 import Trash from './pages/Trash';
+import Broadcast from './pages/Broadcast';
 
 function App() {
   const { user, loading } = useAuth();
-  
   if (loading) return <div className="flex justify-center items-center h-screen font-bold text-xl">جاري التحميل...</div>;
   
   const isParent = user?.role === 'parent';
@@ -57,6 +57,7 @@ function App() {
       <Route path="/teachers" element={isAdmin ? <Teachers /> : <Navigate to="/dashboard" />} />
       <Route path="/parents" element={isAdmin ? <Parents /> : <Navigate to="/dashboard" />} />
       <Route path="/trash" element={isAdmin ? <Trash /> : <Navigate to="/dashboard" />} />
+      <Route path="/broadcast" element={isAdmin ? <Broadcast /> : <Navigate to="/dashboard" />} />
       
       <Route path="/" element={<Navigate to={user ? (isParent ? "/parent" : "/dashboard") : "/login"} />} />
     </Routes>

@@ -43,4 +43,23 @@ router.delete('/:id', requireAuth, async (req, res) => {
     }
 });
 
+
+// إرسال إشعار جماعي (للمدير فقط)
+router.post('/broadcast', async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'للمدير فقط' });
+    const { title, message, parentId } = req.body;
+    if (!title || !message || !parentId) return res.status(400).json({ error: 'الحقول الإلزامية ناقصة' });
+
+    const notification = await Notification.create({
+      userId: parentId,
+      schoolId: req.user.schoolId,
+      title,
+      message,
+      type: 'broadcast'
+    });
+    res.status(201).json({ message: 'تم الإرسال', notification });
+  } catch (error) { res.status(500).json({ error: error.message }); }
+});
 module.exports = router;
+
