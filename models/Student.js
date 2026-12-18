@@ -8,7 +8,8 @@ const studentSchema = new mongoose.Schema({
   photo: { type: String },
   parentName: { type: String, trim: true },
   parentPhone: { type: String, trim: true },
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // لربط ولي الأمر
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  tagId: { type: String, unique: true, sparse: true }, // معرّف بطاقة RFID
   status: { type: String, enum: ['active', 'inactive', 'graduated'], default: 'active' },
   isDeleted: { type: Boolean, default: false },
   deletedAt: { type: Date },

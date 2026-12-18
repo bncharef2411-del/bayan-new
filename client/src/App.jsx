@@ -20,6 +20,7 @@ import ParentDashboard from './pages/ParentDashboard';
 import Parents from './pages/Parents';
 import Trash from './pages/Trash';
 import Broadcast from './pages/Broadcast';
+import RfidScan from './pages/RfidScan';
 
 function App() {
   const { user, loading } = useAuth();
@@ -41,6 +42,7 @@ function App() {
       <Route path="/students" element={user && !isParent ? <Students /> : <Navigate to="/login" />} />
       <Route path="/students/:id" element={user && !isParent ? <StudentProfile /> : <Navigate to="/login" />} />
       <Route path="/attendance" element={user && !isParent ? <Attendance /> : <Navigate to="/login" />} />
+      <Route path="/rfid" element={user && !isParent ? <RfidScan /> : <Navigate to="/login" />} />
       <Route path="/ijazat" element={user && !isParent ? <Ijazat /> : <Navigate to="/login" />} />
       <Route path="/ijazat/print/:id" element={user && !isParent ? <PrintIjazah /> : <Navigate to="/login" />} />
       <Route path="/quran" element={user && !isParent ? <QuranLog /> : <Navigate to="/login" />} />
