@@ -17,9 +17,7 @@ import CompetitionForm from './pages/CompetitionForm';
 import PrintCompetition from './pages/PrintCompetition';
 import PrintParticipation from './pages/PrintParticipation';
 import ParentDashboard from './pages/ParentDashboard';
-import ParentsList from './pages/ParentsList';
-import Broadcast from './pages/Broadcast';
-import Trash from './pages/Trash';
+import Parents from './pages/Parents';
 
 function App() {
   const { user, loading } = useAuth();
@@ -35,6 +33,8 @@ function App() {
       <Route path="/register" element={user ? <Navigate to="/dashboard" /> : <Register />} />
       
       {/* مسارات ولي الأمر */}
+      <Route path="/parent" element={isParent ? <ParentDashboard /> : <Navigate to="/login" />} />
+
       {/* مسارات المدير والمعلم */}
       <Route path="/dashboard" element={user && !isParent ? <Dashboard /> : <Navigate to={isParent ? "/parent" : "/login"} />} />
       <Route path="/students" element={user && !isParent ? <Students /> : <Navigate to="/login" />} />
@@ -51,24 +51,14 @@ function App() {
       <Route path="/competitions/print/:id" element={user && !isParent ? <PrintCompetition /> : <Navigate to="/login" />} />
       <Route path="/competitions/print-participation/:id" element={user && !isParent ? <PrintParticipation /> : <Navigate to="/login" />} />
       
+      {/* مسارات المدير فقط */}
       <Route path="/school-settings" element={isAdmin ? <SchoolSettings /> : <Navigate to="/dashboard" />} />
-      <Route path="/teachers" element={isAdmin ? <Teachers /> : <Navigate to="/dashboard" />} />      {/* مسار ولي الأمر (للدخول) */}
-      <Route path="/parent" element={isParent ? <ParentDashboard /> : <Navigate to="/login" />} />
-
-      {/* مسارات أولياء الأمور (للمدير) */}      {/* مسار ولي الأمر (للدخول) */}
-      <Route path="/parent" element={isParent ? <ParentDashboard /> : <Navigate to="/login" />} />
-
-                  <Route path="/trash" element={isAdmin ? <Trash /> : <Navigate to="/dashboard" />} />`n`<Route path="/broadcast" element={isAdmin ? <Broadcast /> : <Navigate to="/dashboard" />} />`n`<Route path="/parents" element={isAdmin ? <ParentsList /> : (isParent ? <ParentDashboard /> : <Navigate to="/login" />)} />
-<Route path="/" element={<Navigate to={user ? (isParent ? "/parent" : "/dashboard") : "/login"} />} />
+      <Route path="/teachers" element={isAdmin ? <Teachers /> : <Navigate to="/dashboard" />} />
+      <Route path="/parents" element={isAdmin ? <Parents /> : <Navigate to="/dashboard" />} />
+      
+      <Route path="/" element={<Navigate to={user ? (isParent ? "/parent" : "/dashboard") : "/login"} />} />
     </Routes>
   );
 }
 
 export default App;
-
-
-
-
-
-
-
