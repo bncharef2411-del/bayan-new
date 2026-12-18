@@ -10,8 +10,8 @@ export default function SchoolSettings() {
   const [form, setForm] = useState({ name: '', sheikhName: '', phone: '', address: '' });
   const [logoPreview, setLogoPreview] = useState(null);
   const [cornerLogoPreview, setCornerLogoPreview] = useState(null);
-  const [logoFile, setLogoFile] = useState(null);
-  const [cornerLogoFile, setCornerLogoFile] = useState(null);
+  const [logoBase64, setLogoBase64] = useState(null);
+  const [cornerLogoBase64, setCornerLogoBase64] = useState(null);
   const logoInputRef = useRef(null);
   const cornerLogoInputRef = useRef(null);
 
@@ -19,37 +19,55 @@ export default function SchoolSettings() {
     api.get('/school').then(res => {
       const data = res.data.school;
       setForm({ name: data.name || '', sheikhName: data.sheikhName || '', phone: data.phone || '', address: data.address || '' });
-      if (data.logo) setLogoPreview(`http://localhost:3000${data.logo}`);
-      if (data.cornerLogo) setCornerLogoPreview(`http://localhost:3000${data.cornerLogo}`);
+      if (data.logoBase64) setLogoPreview(data.logoBase64);
+      else if (data.logo) setLogoPreview(`http://localhost:3000${data.logo}`);
+      if (data.cornerLogoBase64) setCornerLogoPreview(data.cornerLogoBase64);
+      else if (data.cornerLogo) setCornerLogoPreview(`http://localhost:3000${data.cornerLogo}`);
     }).catch(console.error).finally(() => setLoading(false));
   }, []);
 
-  const handleLogoChange = (e) => {
-    const file = e.target.files[0];
-    if (file) { setLogoFile(file); setLogoPreview(URL.createObjectURL(file)); }
+  const fileToBase64 = (file) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = (error) => reject(error);
+    });
   };
 
-  const handleCornerLogoChange = (e) => {
+  const handleLogoChange = async (e) => {
     const file = e.target.files[0];
-    if (file) { setCornerLogoFile(file); setCornerLogoPreview(URL.createObjectURL(file)); }
+    if (file) {
+      const base64 = await fileToBase64(file);
+      setLogoBase64(base64);
+      setLogoPreview(base64);
+    }
+  };
+
+  const handleCornerLogoChange = async (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const base64 = await fileToBase64(file);
+      setCornerLogoBase64(base64);
+      setCornerLogoPreview(base64);
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
-    const formData = new FormData();
-    formData.append('name', form.name);
-    formData.append('sheikhName', form.sheikhName);
-    formData.append('phone', form.phone);
-    formData.append('address', form.address);
-    if (logoFile) formData.append('logoFile', logoFile);
-    if (cornerLogoFile) formData.append('cornerLogoFile', cornerLogoFile);
-
     try {
-      const res = await api.put('/school', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+      const payload = {
+        name: form.name,
+        sheikhName: form.sheikhName,
+        phone: form.phone,
+        address: form.address
+      };
+      if (logoBase64) payload.logoBase64 = logoBase64;
+      if (cornerLogoBase64) payload.cornerLogoBase64 = cornerLogoBase64;
+
+      await api.put('/school', payload);
       toast.success('تم حفظ الإعدادات');
-      if (res.data.school.logo) setLogoPreview(`http://localhost:3000${res.data.school.logo}`);
-      if (res.data.school.cornerLogo) setCornerLogoPreview(`http://localhost:3000${res.data.school.cornerLogo}`);
       setTimeout(() => window.location.reload(), 1000);
     } catch (err) { toast.error('فشل الحفظ'); } finally { setSaving(false); }
   };
@@ -63,18 +81,14 @@ export default function SchoolSettings() {
         <div className="bg-white rounded-2xl shadow-md p-8 border border-gray-100">
           <h2 className="text-2xl font-bold text-gray-800 mb-6">بيانات المدرسة</h2>
           <form onSubmit={handleSubmit} className="space-y-6">
-            
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">اسم المدرسة</label>
               <input value={form.name} onChange={e => setForm({...form, name: e.target.value})} className="w-full px-4 py-3 border border-gray-300 rounded-lg" />
             </div>
-
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">اسم الشيخ / المدير</label>
               <input value={form.sheikhName} onChange={e => setForm({...form, sheikhName: e.target.value})} className="w-full px-4 py-3 border border-gray-300 rounded-lg" />
             </div>
-
-            {/* الشعار الرئيسي */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">الشعار الرئيسي (للشهادات)</label>
               <div onClick={() => logoInputRef.current.click()} className="border-2 border-dashed border-gray-300 rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50">
@@ -83,8 +97,6 @@ export default function SchoolSettings() {
                 <input type="file" ref={logoInputRef} onChange={handleLogoChange} accept="image/*" className="hidden" />
               </div>
             </div>
-
-            {/* شعار الزاوية */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">شعار الزاوية (للترويسة)</label>
               <div onClick={() => cornerLogoInputRef.current.click()} className="border-2 border-dashed border-gray-300 rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50">
@@ -93,7 +105,6 @@ export default function SchoolSettings() {
                 <input type="file" ref={cornerLogoInputRef} onChange={handleCornerLogoChange} accept="image/*" className="hidden" />
               </div>
             </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">الهاتف</label>
@@ -104,7 +115,6 @@ export default function SchoolSettings() {
                 <input value={form.address} onChange={e => setForm({...form, address: e.target.value})} className="w-full px-4 py-3 border border-gray-300 rounded-lg" />
               </div>
             </div>
-
             <button type="submit" disabled={saving} className="w-full py-3 bg-emerald-600 text-white rounded-lg font-semibold flex justify-center items-center gap-2 disabled:opacity-50">
               {saving ? <Loader2 className="animate-spin" size={20} /> : <Save size={20} />} {saving ? 'جاري الحفظ...' : 'حفظ الإعدادات'}
             </button>

@@ -48,7 +48,7 @@ export default function PrintQuran() {
         <div className="text-center mb-12 relative z-10">
           <div className="flex justify-between items-center mb-4">
             <div className="w-24 flex justify-start">
-              {cornerLogo && <img src={`http://localhost:3000${cornerLogo}`} alt="شعار الزاوية" className="h-20 object-contain" />}
+              {(school?.cornerLogoBase64 || school?.cornerLogo) && <img src={school.cornerLogoBase64 || `http://localhost:3000${school.cornerLogo}`} alt="شعار الزاوية" className="h-20 object-contain" />}
             </div>
             <div className="flex-1 text-center">
               {school?.name && <h2 className="text-3xl font-bold text-gray-700 tracking-widest">{school.name}</h2>}
@@ -59,7 +59,7 @@ export default function PrintQuran() {
               </div>
             </div>
             <div className="w-24 flex justify-end">
-              {mainLogo && <img src={`http://localhost:3000${mainLogo}`} alt="الشعار الرئيسي" className="h-20 object-contain" />}
+              {(school?.logoBase64 || school?.logo) && <img src={school.logoBase64 || `http://localhost:3000${school.logo}`} alt="الشعار الرئيسي" className="h-20 object-contain" />}
             </div>
           </div>
           <h1 className="text-5xl md:text-6xl font-bold text-emerald-900 mb-2 drop-shadow-sm">شهادة إتمام حفظ</h1>
@@ -103,3 +103,4 @@ export default function PrintQuran() {
     </div>
   );
 }
+

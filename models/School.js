@@ -2,8 +2,10 @@
 
 const schoolSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
-  logo: { type: String }, // الشعار الرئيسي (للشهادات)
-  cornerLogo: { type: String }, // شعار الزاوية (للترويسة)
+  logo: { type: String }, // الرابط القديم (اختياري)
+  cornerLogo: { type: String }, // الرابط القديم (اختياري)
+  logoBase64: { type: String }, // الشعار الرئيسي كـ Base64
+  cornerLogoBase64: { type: String }, // شعار الزاوية كـ Base64
   sheikhName: { type: String, trim: true },
   phone: { type: String, trim: true },
   address: { type: String, trim: true },
