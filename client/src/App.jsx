@@ -18,6 +18,7 @@ import PrintCompetition from './pages/PrintCompetition';
 import PrintParticipation from './pages/PrintParticipation';
 import ParentDashboard from './pages/ParentDashboard';
 import Parents from './pages/Parents';
+import Trash from './pages/Trash';
 
 function App() {
   const { user, loading } = useAuth();
@@ -55,6 +56,7 @@ function App() {
       <Route path="/school-settings" element={isAdmin ? <SchoolSettings /> : <Navigate to="/dashboard" />} />
       <Route path="/teachers" element={isAdmin ? <Teachers /> : <Navigate to="/dashboard" />} />
       <Route path="/parents" element={isAdmin ? <Parents /> : <Navigate to="/dashboard" />} />
+      <Route path="/trash" element={isAdmin ? <Trash /> : <Navigate to="/dashboard" />} />
       
       <Route path="/" element={<Navigate to={user ? (isParent ? "/parent" : "/dashboard") : "/login"} />} />
     </Routes>

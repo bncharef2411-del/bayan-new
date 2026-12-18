@@ -1,189 +1,84 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-import { Trash2, RotateCcw, Loader2, Users, User, CheckSquare, Square } from 'lucide-react';
+import { Trash2, RotateCcw, Loader2, User, Award, Trophy, BookOpen, Users, UserCheck } from 'lucide-react';
 import Header from '../components/Header';
 
-function Trash() {
-    const [data, setData] = useState({ students: [], users: [] });
-    const [loading, setLoading] = useState(true);
-    const [activeTab, setActiveTab] = useState('students');
-    const [selectedIds, setSelectedIds] = useState([]); // لتخزين معرفات العناصر المحددة
+export default function Trash() {
+  const [data, setData] = useState({ students: [], ijazat: [], competitions: [], quran: [], parents: [], teachers: [] });
+  const [loading, setLoading] = useState(true);
 
-    const fetchTrash = async () => {
-        try {
-            setLoading(true);
-            const res = await api.get('/trash');
-            setData(res.data);
-            setSelectedIds([]); // إعادة تعيين التحديد عند جلب البيانات
-        } catch (err) {
-            toast.error('فشل جلب المحذوفات');
-        } finally {
-            setLoading(false);
-        }
-    };
+  const fetchTrash = async () => {
+    try {
+      const res = await api.get('/trash');
+      setData(res.data);
+    } catch (err) { toast.error('فشل جلب المحذوفات'); } finally { setLoading(false); }
+  };
 
-    useEffect(() => { 
-        fetchTrash(); 
-    }, [activeTab]);
+  useEffect(() => { fetchTrash(); }, []);
 
-    const currentList = activeTab === 'students' ? data.students : data.users;
-    const currentType = activeTab === 'students' ? 'student' : 'user';
+  const handleRestore = async (type, id) => {
+    try {
+      await api.put(`/trash/${type}/${id}/restore`);
+      toast.success('تمت الاستعادة');
+      fetchTrash();
+    } catch (err) { toast.error('فشل الاستعادة'); }
+  };
 
-    // دالة تحديد/إلغاء تحديد الكل
-    const handleSelectAll = () => {
-        if (selectedIds.length === currentList.length) {
-            setSelectedIds([]); // إلغاء التحديد
-        } else {
-            setSelectedIds(currentList.map(item => item._id)); // تحديد الكل
-        }
-    };
+  const handlePermanentDelete = async (type, id) => {
+    if (!window.confirm('هل أنت متأكد من الحذف النهائي؟')) return;
+    try {
+      await api.delete(`/trash/${type}/${id}/permanent`);
+      toast.success('تم الحذف النهائي');
+      fetchTrash();
+    } catch (err) { toast.error('فشل الحذف'); }
+  };
 
-    // دالة تحديد/إلغاء تحديد عنصر واحد
-    const handleSelectOne = (id) => {
-        if (selectedIds.includes(id)) {
-            setSelectedIds(selectedIds.filter(itemId => itemId !== id));
-        } else {
-            setSelectedIds([...selectedIds, id]);
-        }
-    };
-
-    // استعادة المحدد
-    const handleRestoreSelected = async () => {
-        if (selectedIds.length === 0) return;
-        try {
-            await Promise.all(selectedIds.map(id => api.put(`/trash/restore/${currentType}/${id}`)));
-            toast.success(`تم استعادة ${selectedIds.length} عنصر بنجاح`);
-            fetchTrash();
-        } catch (err) {
-            toast.error('فشل استعادة بعض العناصر');
-        }
-    };
-
-    // حذف المحدد نهائياً
-    const handleDeleteSelected = async () => {
-        if (selectedIds.length === 0) return;
-        if (window.confirm(`هل أنت متأكد من الحذف النهائي لـ ${selectedIds.length} عنصر؟ لا يمكن التراجع!`)) {
-            try {
-                await Promise.all(selectedIds.map(id => api.delete(`/trash/${currentType}/${id}`)));
-                toast.success(`تم حذف ${selectedIds.length} عنصر نهائياً`);
-                fetchTrash();
-            } catch (err) {
-                toast.error('فشل حذف بعض العناصر');
-            }
-        }
-    };
-
-    // استعادة عنصر واحد (للاستخدام السريع)
-    const handleRestoreSingle = async (id) => {
-        try {
-            await api.put(`/trash/restore/${currentType}/${id}`);
-            toast.success('تمت الاستعادة');
-            fetchTrash();
-        } catch (err) {
-            toast.error('فشل الاستعادة');
-        }
-    };
-
-    // حذف نهائي لعنصر واحد
-    const handleHardDeleteSingle = async (id) => {
-        if (window.confirm('هل أنت متأكد من الحذف النهائي؟')) {
-            try {
-                await api.delete(`/trash/${currentType}/${id}`);
-                toast.success('تم الحذف النهائي');
-                fetchTrash();
-            } catch (err) {
-                toast.error('فشل الحذف النهائي');
-            }
-        }
-    };
-
-    if (loading) return <div className="flex justify-center items-center h-screen"><Loader2 className="animate-spin text-red-600" size={40} /></div>;
-
+  const renderSection = (title, items, type, icon) => {
+    if (items.length === 0) return null;
+    const Icon = icon;
     return (
-        <div className="min-h-screen bg-gray-50" dir="rtl">
-            <Header subtitle="سلة المحذوفات" />
-            <div className="max-w-7xl mx-auto p-6">
-                
-                {/* التبويبات */}
-                <div className="flex gap-4 mb-6 border-b">
-                    <button onClick={() => setActiveTab('students')} className={`pb-2 px-4 font-bold flex items-center gap-2 ${activeTab === 'students' ? 'border-b-2 border-red-600 text-red-600' : 'text-gray-500'}`}>
-                        <Users size={18} /> الطلاب المحذوفون
-                    </button>
-                    <button onClick={() => setActiveTab('users')} className={`pb-2 px-4 font-bold flex items-center gap-2 ${activeTab === 'users' ? 'border-b-2 border-red-600 text-red-600' : 'text-gray-500'}`}>
-                        <User size={18} /> المستخدمون المحذوفون
-                    </button>
-                </div>
-
-                {/* شريط الإجراءات الجماعية */}
-                {selectedIds.length > 0 && (
-                    <div className="bg-blue-50 border border-blue-200 p-4 rounded-lg mb-4 flex justify-between items-center">
-                        <span className="text-blue-800 font-medium">تم تحديد {selectedIds.length} عنصر</span>
-                        <div className="flex gap-2">
-                            <button onClick={handleRestoreSelected} className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition flex items-center gap-2">
-                                <RotateCcw size={16} /> استعادة المحدد
-                            </button>
-                            <button onClick={handleDeleteSelected} className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition flex items-center gap-2">
-                                <Trash2 size={16} /> حذف المحدد نهائياً
-                            </button>
-                        </div>
-                    </div>
-                )}
-
-                {/* جدول المحذوفات */}
-                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-                    <table className="min-w-full divide-y divide-gray-200">
-                        <thead className="bg-gray-50">
-                            <tr>
-                                <th className="px-4 py-4 text-center w-12">
-                                    <button onClick={handleSelectAll} className="text-gray-500 hover:text-gray-700">
-                                        {selectedIds.length === currentList.length && currentList.length > 0 ? (
-                                            <CheckSquare size={20} className="text-blue-600" />
-                                        ) : (
-                                            <Square size={20} />
-                                        )}
-                                    </button>
-                                </th>
-                                <th className="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase">الاسم</th>
-                                <th className="px-6 py-4 text-right text-xs font-semibold text-gray-500 uppercase">معلومات إضافية</th>
-                                <th className="px-6 py-4 text-center text-xs font-semibold text-gray-500 uppercase">الإجراءات</th>
-                            </tr>
-                        </thead>
-                        <tbody className="bg-white divide-y divide-gray-200">
-                            {currentList.length === 0 ? (
-                                <tr><td colSpan="4" className="text-center py-8 text-gray-500">لا توجد عناصر محذوفة</td></tr>
-                            ) : (
-                                currentList.map(item => (
-                                    <tr key={item._id} className={`hover:bg-gray-50 ${selectedIds.includes(item._id) ? 'bg-blue-50' : ''}`}>
-                                        <td className="px-4 py-4 text-center">
-                                            <button onClick={() => handleSelectOne(item._id)} className="text-gray-500 hover:text-blue-600">
-                                                {selectedIds.includes(item._id) ? (
-                                                    <CheckSquare size={20} className="text-blue-600" />
-                                                ) : (
-                                                    <Square size={20} />
-                                                )}
-                                            </button>
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap font-medium text-gray-900">{item.name}</td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                            {activeTab === 'students' ? `تاريخ الميلاد: ${item.birthDate ? new Date(item.birthDate).toLocaleDateString('ar-DZ') : 'غير محدد'}` : `الدور: ${item.role === 'parent' ? 'ولي أمر' : item.role === 'teacher' ? 'معلم' : 'مدير'}`}
-                                        </td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-center flex justify-center gap-2">
-                                            <button onClick={() => handleRestoreSingle(item._id)} className="px-3 py-1.5 bg-emerald-50 text-emerald-600 hover:bg-emerald-100 rounded-md text-sm font-medium transition flex items-center gap-1">
-                                                <RotateCcw size={14} /> استعادة
-                                            </button>
-                                            <button onClick={() => handleHardDeleteSingle(item._id)} className="px-3 py-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded-md text-sm font-medium transition flex items-center gap-1">
-                                                <Trash2 size={14} /> حذف نهائي
-                                            </button>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+      <div className="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden mb-6">
+        <div className="p-4 bg-gray-50 border-b font-bold text-gray-800 flex items-center gap-2"><Icon size={18} /> {title} ({items.length})</div>
+        {items.map((item, i) => (
+          <div key={item._id} className={`p-4 flex justify-between items-center ${i !== items.length - 1 ? 'border-b' : ''}`}>
+            <div>
+              <p className="font-bold text-gray-800">{item.name || item.title || item.matnName || item.fromSurah}</p>
+              <p className="text-xs text-gray-500">تم الحذف: {new Date(item.deletedAt).toLocaleDateString('ar-DZ')}</p>
             </div>
-        </div>
+            <div className="flex gap-2">
+              <button onClick={() => handleRestore(type, item._id)} className="flex items-center gap-1 px-3 py-1.5 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-100 text-sm font-medium"><RotateCcw size={14} /> استعادة</button>
+              <button onClick={() => handlePermanentDelete(type, item._id)} className="flex items-center gap-1 px-3 py-1.5 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 text-sm font-medium"><Trash2 size={14} /> حذف نهائي</button>
+            </div>
+          </div>
+        ))}
+      </div>
     );
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-red-50 via-white to-gray-50 pb-12">
+      <Header subtitle="سلة المحذوفات" />
+      <main className="max-w-5xl mx-auto px-6 py-8">
+        <div className="mb-6 flex items-center gap-3">
+          <div className="w-12 h-12 bg-red-500 rounded-xl flex items-center justify-center text-white shadow-md"><Trash2 size={24} /></div>
+          <div><h2 className="text-2xl font-bold text-gray-800">سلة المحذوفات</h2><p className="text-gray-500 text-sm">يمكنك استعادة السجلات أو حذفها نهائياً</p></div>
+        </div>
+
+        {loading ? <div className="flex justify-center py-12"><Loader2 className="animate-spin text-red-500" size={40} /></div> : (
+          <>
+            {renderSection('الأطفال المحذوفون', data.students, 'student', User)}
+            {renderSection('أولياء الأمور المحذوفون', data.parents, 'parent', UserCheck)}
+            {renderSection('المعلمون المحذوفون', data.teachers, 'teacher', Users)}
+            {renderSection('الإجازات المحذوفة', data.ijazat, 'ijazat', Award)}
+            {renderSection('المسابقات المحذوفة', data.competitions, 'competition', Trophy)}
+            {renderSection('سجلات الحفظ المحذوفة', data.quran, 'quran', BookOpen)}
+            {data.students.length === 0 && data.ijazat.length === 0 && data.competitions.length === 0 && data.quran.length === 0 && data.parents.length === 0 && data.teachers.length === 0 && (
+              <div className="text-center py-20 bg-white rounded-2xl shadow-sm border"><Trash2 className="mx-auto text-gray-300 mb-4" size={64} /><p className="text-gray-500">سلة المحذوفات فارغة.</p></div>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
 }
-export default Trash;

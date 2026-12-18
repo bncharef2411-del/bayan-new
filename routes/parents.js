@@ -51,10 +51,14 @@ router.put('/:id', async (req, res) => {
 // حذف ولي أمر
 router.delete('/:id', async (req, res) => {
   try {
-    const parent = await User.findOneAndDelete({ _id: req.params.id, schoolId: req.user.schoolId, role: 'parent' });
+    const parent = await User.findOneAndUpdate(
+      { _id: req.params.id, schoolId: req.user.schoolId, role: 'parent' },
+      { isDeleted: true, deletedAt: new Date() },
+      { new: true }
+    );
     if (!parent) return res.status(404).json({ error: 'ولي الأمر غير موجود' });
-    await Student.updateMany({ userId: parent._id }, { $unset: { userId: 1 } });
-    res.json({ message: 'تم حذف ولي الأمر' });
+    // لا نقوم بإلغاء ربط الأطفال، سيظلون مرتبطين به ولكن يمكن استعادته
+    res.json({ message: 'تم نقل ولي الأمر إلى المحذوفات' });
   } catch (error) { res.status(500).json({ error: error.message }); }
 });
 
@@ -73,4 +77,25 @@ router.put('/:id/reset-password', async (req, res) => {
   } catch (error) { res.status(500).json({ error: error.message }); }
 });
 
+
+// ربط طفل بولي أمر
+router.put('/:id/link-student', async (req, res) => {
+  try {
+    const { studentId } = req.body;
+    if (!studentId) return res.status(400).json({ error: 'يجب اختيار طفل' });
+
+    const parent = await User.findOne({ _id: req.params.id, schoolId: req.user.schoolId, role: 'parent' });
+    if (!parent) return res.status(404).json({ error: 'ولي الأمر غير موجود' });
+
+    const student = await Student.findOne({ _id: studentId, schoolId: req.user.schoolId });
+    if (!student) return res.status(404).json({ error: 'الطفل غير موجود' });
+
+    student.userId = parent._id;
+    await student.save();
+
+    res.json({ message: 'تم ربط الطفل بولي الأمر بنجاح' });
+  } catch (error) { res.status(500).json({ error: error.message }); }
+});
 module.exports = router;
+
+

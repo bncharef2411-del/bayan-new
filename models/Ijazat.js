@@ -8,6 +8,8 @@ const ijazatSchema = new mongoose.Schema({
   sheikhName: { type: String, required: true },
   date: { type: Date, default: Date.now },
   notes: { type: String },
+  isDeleted: { type: Boolean, default: false },
+  deletedAt: { type: Date },
   createdAt: { type: Date, default: Date.now }
 });
 module.exports = mongoose.model('Ijazat', ijazatSchema);

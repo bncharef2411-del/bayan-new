@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect } from 'react';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-import { Users, Plus, Loader2, Edit, Trash2, X, Mail, Phone, Key, UserCheck } from 'lucide-react';
+import { Users, Plus, Loader2, Edit, Trash2, X, Mail, Phone, Key, UserCheck, Baby } from 'lucide-react';
 import Header from '../components/Header';
 
 export default function Parents() {
@@ -10,17 +10,21 @@ export default function Parents() {
   
   const [showModal, setShowModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showChildModal, setShowChildModal] = useState(false);
   const [selectedParent, setSelectedParent] = useState(null);
   const [editId, setEditId] = useState(null);
+  
   const [form, setForm] = useState({ name: '', phone: '', email: '', password: '' });
   const [newPassword, setNewPassword] = useState('');
+  const [childForm, setChildForm] = useState({ name: '', birthDate: '', gender: 'male' });
+  
   const [saving, setSaving] = useState(false);
 
   const fetchParents = async () => {
     try {
       const res = await api.get('/parents');
       setParents(res.data.parents || []);
-    } catch (err) { toast.error('فشل جلب أولياء الأمور'); } finally { setLoading(false); }
+    } catch (err) { toast.error('فشل جلب البيانات'); } finally { setLoading(false); }
   };
 
   useEffect(() => { fetchParents(); }, []);
@@ -41,6 +45,12 @@ export default function Parents() {
     setSelectedParent(parent);
     setNewPassword('');
     setShowPasswordModal(true);
+  };
+
+  const handleOpenChildModal = (parent) => {
+    setSelectedParent(parent);
+    setChildForm({ name: '', birthDate: '', gender: 'male' });
+    setShowChildModal(true);
   };
 
   const handleSubmit = async (e) => {
@@ -64,6 +74,23 @@ export default function Parents() {
       toast.success('تم تغيير كلمة المرور');
       setShowPasswordModal(false);
     } catch (err) { toast.error('فشل التعديل'); } finally { setSaving(false); }
+  };
+
+  const handleAddChild = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      // نرسل بيانات الطفل مع parentId
+      await api.post('/students', {
+        ...childForm,
+        parentId: selectedParent._id,
+        parentName: selectedParent.name,
+        parentPhone: selectedParent.phone
+      });
+      toast.success('تم إضافة الطفل وربطه بولي الأمر');
+      setShowChildModal(false);
+      fetchParents();
+    } catch (err) { toast.error(err.response?.data?.error || 'فشل إضافة الطفل'); } finally { setSaving(false); }
   };
 
   const handleDelete = async (id) => {
@@ -113,8 +140,9 @@ export default function Parents() {
                     {p.students.length > 0 ? p.students.map(s => <p key={s._id} className="text-sm text-gray-700 flex items-center gap-1"><UserCheck size={12} /> {s.name}</p>) : <p className="text-xs text-red-400">لا يوجد أطفال مرتبطون</p>}
                   </div>
                 </div>
-                <div className="p-4 bg-gray-50 border-t border-gray-100">
-                  <button onClick={() => handleOpenPassword(p)} className="w-full flex items-center justify-center gap-2 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-all text-sm font-medium"><Key size={16} /> تغيير كلمة المرور</button>
+                <div className="p-4 bg-gray-50 border-t border-gray-100 flex flex-wrap gap-2">
+                  <button onClick={() => handleOpenPassword(p)} className="flex-1 flex items-center justify-center gap-1 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-all text-xs font-medium"><Key size={14} /> كلمة المرور</button>
+                  <button onClick={() => handleOpenChildModal(p)} className="flex-1 flex items-center justify-center gap-1 py-2 bg-amber-50 text-amber-600 rounded-lg hover:bg-amber-100 transition-all text-xs font-medium"><Baby size={14} /> إضافة طفل</button>
                 </div>
               </div>
             ))}
@@ -122,6 +150,7 @@ export default function Parents() {
         )}
       </main>
 
+      {/* نافذة الإضافة/التعديل */}
       {showModal && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl w-full max-w-md p-6">
@@ -137,6 +166,7 @@ export default function Parents() {
         </div>
       )}
 
+      {/* نافذة تغيير كلمة المرور */}
       {showPasswordModal && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl w-full max-w-md p-6">
@@ -145,6 +175,27 @@ export default function Parents() {
             <form onSubmit={handleResetPassword} className="space-y-3">
               <input type="text" placeholder="كلمة المرور الجديدة" value={newPassword} onChange={e => setNewPassword(e.target.value)} required className="w-full p-2.5 border rounded-lg" />
               <button type="submit" disabled={saving} className="w-full py-3 bg-blue-600 text-white rounded-lg font-bold">{saving ? 'حفظ...' : 'حفظ كلمة المرور'}</button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* نافذة إضافة طفل لولي الأمر */}
+      {showChildModal && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl w-full max-w-md p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-bold">إضافة طفل لـ {selectedParent?.name}</h3>
+              <button onClick={() => setShowChildModal(false)} className="text-gray-400"><X size={24} /></button>
+            </div>
+            <form onSubmit={handleAddChild} className="space-y-3">
+              <input placeholder="اسم الطفل *" value={childForm.name} onChange={e => setChildForm({...childForm, name: e.target.value})} required className="w-full p-2.5 border rounded-lg" />
+              <input type="date" value={childForm.birthDate} onChange={e => setChildForm({...childForm, birthDate: e.target.value})} className="w-full p-2.5 border rounded-lg" />
+              <select value={childForm.gender} onChange={e => setChildForm({...childForm, gender: e.target.value})} className="w-full p-2.5 border rounded-lg">
+                <option value="male">ذكر</option>
+                <option value="female">أنثى</option>
+              </select>
+              <button type="submit" disabled={saving} className="w-full py-3 bg-amber-600 text-white rounded-lg font-bold">{saving ? 'إضافة...' : 'إضافة الطفل'}</button>
             </form>
           </div>
         </div>
