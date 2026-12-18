@@ -13,7 +13,8 @@ const storage = multer.diskStorage({
     cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
-    cb(null, 'logo-' + Date.now() + path.extname(file.originalname));
+    const prefix = file.fieldname === 'logoFile' ? 'main-logo-' : 'corner-logo-';
+    cb(null, prefix + Date.now() + path.extname(file.originalname));
   }
 });
 const upload = multer({ storage });
@@ -27,29 +28,21 @@ router.get('/', async (req, res) => {
   } catch (error) { res.status(500).json({ error: error.message }); }
 });
 
-router.put('/', upload.single('logoFile'), async (req, res) => {
+router.put('/', upload.fields([{ name: 'logoFile', maxCount: 1 }, { name: 'cornerLogoFile', maxCount: 1 }]), async (req, res) => {
   try {
     const { name, sheikhName, phone, address } = req.body;
     let updateData = { name, sheikhName, phone, address };
-    if (req.file) updateData.logo = `/uploads/${req.file.filename}`;
+
+    if (req.files && req.files['logoFile']) {
+      updateData.logo = `/uploads/${req.files['logoFile'][0].filename}`;
+    }
+    if (req.files && req.files['cornerLogoFile']) {
+      updateData.cornerLogo = `/uploads/${req.files['cornerLogoFile'][0].filename}`;
+    }
+
     const school = await School.findByIdAndUpdate(req.user.schoolId, updateData, { new: true });
     res.json({ message: 'تم التحديث بنجاح', school });
   } catch (error) { res.status(500).json({ error: error.message }); }
 });
 
-// جلب مدرسة محددة بواسطة ID
-router.get('/:id', async (req, res) => {
-    try {
-        const school = await School.findById(req.params.id);
-        if (!school) {
-            return res.status(404).json({ message: 'المدرسة غير موجودة' });
-        }
-        res.json(school);
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: err.message });
-    }
-});
-
 module.exports = router;
-

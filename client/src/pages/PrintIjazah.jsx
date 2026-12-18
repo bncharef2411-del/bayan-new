@@ -2,11 +2,9 @@
 import { useParams, Link } from 'react-router-dom';
 import api from '../api/axios';
 import { Loader2, Printer, ArrowRight } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
 
 export default function PrintIjazah() {
   const { id } = useParams();
-  const { user } = useAuth();
   const [ijazah, setIjazah] = useState(null);
   const [school, setSchool] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -14,18 +12,14 @@ export default function PrintIjazah() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const schoolRes = await api.get('/school');
+        const [schoolRes, ijazatRes] = await Promise.all([
+          api.get('/school'),
+          api.get('/ijazat')
+        ]);
         setSchool(schoolRes.data.school);
-
-        // جلب الإجازة من قائمة الإجازات
-        const res = await api.get('/ijazat');
-        const found = res.data.ijazat.find(i => i._id === id);
+        const found = ijazatRes.data.ijazat.find(i => i._id === id);
         setIjazah(found);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
+      } catch (err) { console.error(err); } finally { setLoading(false); }
     };
     fetchData();
   }, [id]);
@@ -34,50 +28,40 @@ export default function PrintIjazah() {
   if (!ijazah) return <div className="text-center py-20 text-gray-500">الإجازة غير موجودة</div>;
 
   const handlePrint = () => window.print();
+  const cornerLogo = school?.cornerLogo || school?.logo;
+  const mainLogo = school?.logo;
 
   return (
     <div className="min-h-screen bg-gray-200 py-10 px-4 flex flex-col items-center print:bg-white print:p-0 print:block" dir="rtl">
-      
-      <div className="w-full max-w-4xl flex justify-between items-center mb-6 print:hidden relative z-50">
-        <Link to="/ijazat" className="flex items-center gap-2 text-gray-700 hover:text-emerald-700 bg-white px-5 py-2.5 rounded-xl shadow-sm border font-medium">
-          <ArrowRight size={18} /> عودة
-        </Link>
-        <button onClick={handlePrint} className="flex items-center gap-2 px-6 py-2.5 bg-emerald-600 text-white rounded-xl shadow-md font-medium">
-          <Printer size={18} /> طباعة الشهادة
-        </button>
+      <div className="w-full max-w-4xl flex justify-between mb-6 print:hidden">
+        <Link to="/ijazat" className="bg-white px-5 py-2.5 rounded-xl shadow-sm border flex items-center gap-2"><ArrowRight size={18} /> عودة</Link>
+        <button onClick={handlePrint} className="bg-emerald-600 text-white px-6 py-2.5 rounded-xl flex items-center gap-2"><Printer size={18} /> طباعة</button>
       </div>
-
-      {/* الشهادة */}
-      <div 
-        className="w-full max-w-4xl bg-[#fdfbf7] p-10 md:p-16 shadow-2xl print:shadow-none relative print:w-full print:max-w-none print:m-0"
-        style={{
-          fontFamily: "'Amiri', serif",
-          border: '12px solid #065f46',
-          outline: '2px solid #d97706',
-          outlineOffset: '-20px',
-          backgroundImage: 'radial-gradient(circle at center, #ffffff 0%, #fdfbf7 100%)',
-          minHeight: '800px'
-        }}
-      >
+      
+      <div className="w-full max-w-4xl bg-[#fdfbf7] p-10 md:p-16 shadow-2xl print:shadow-none relative" style={{ fontFamily: "'Amiri', serif", border: '12px solid #065f46', outline: '2px solid #d97706', outlineOffset: '-20px' }}>
         <div className="absolute top-2 right-2 w-16 h-16 border-t-4 border-r-4 border-amber-500 rounded-tr-xl"></div>
         <div className="absolute top-2 left-2 w-16 h-16 border-t-4 border-l-4 border-amber-500 rounded-tl-xl"></div>
         <div className="absolute bottom-2 right-2 w-16 h-16 border-b-4 border-r-4 border-amber-500 rounded-br-xl"></div>
         <div className="absolute bottom-2 left-2 w-16 h-16 border-b-4 border-l-4 border-amber-500 rounded-bl-xl"></div>
 
         <div className="text-center mb-12 relative z-10">
-          {school?.logo && (
-            <div className="flex justify-center mb-4">
-              <img src={`http://localhost:3000${school.logo}`} alt="شعار" className="h-24 object-contain" />
+          <div className="flex justify-between items-center mb-4">
+            <div className="w-24 flex justify-start">
+              {cornerLogo && <img src={`http://localhost:3000${cornerLogo}`} alt="شعار الزاوية" className="h-20 object-contain" />}
             </div>
-          )}
-          {school?.name && <h2 className="text-3xl font-bold text-gray-700 mb-3 tracking-widest">{school.name}</h2>}
-          
-          <div className="flex items-center justify-center gap-4 mb-5">
-            <div className="h-px w-24 bg-amber-500"></div>
-            <span className="text-amber-500 text-4xl">❖</span>
-            <div className="h-px w-24 bg-amber-500"></div>
+            <div className="flex-1 text-center">
+              {school?.name && <h2 className="text-3xl font-bold text-gray-700 tracking-widest">{school.name}</h2>}
+              <div className="flex items-center justify-center gap-4 mt-2">
+                <div className="h-px w-16 bg-amber-500"></div>
+                <span className="text-amber-500 text-2xl">❖</span>
+                <div className="h-px w-16 bg-amber-500"></div>
+              </div>
+            </div>
+            <div className="w-24 flex justify-end">
+              {mainLogo && <img src={`http://localhost:3000${mainLogo}`} alt="الشعار الرئيسي" className="h-20 object-contain" />}
+            </div>
           </div>
-          <h1 className="text-5xl md:text-6xl font-bold text-emerald-900 mb-4 drop-shadow-sm">شهادة إجازة</h1>
+          <h1 className="text-5xl md:text-6xl font-bold text-emerald-900 mb-2 drop-shadow-sm">شهادة إجازة</h1>
           <p className="text-2xl text-gray-600">بسم الله الرحمن الرحيم</p>
         </div>
 
@@ -101,7 +85,7 @@ export default function PrintIjazah() {
         <div className="flex justify-between items-end mt-24 relative z-10 px-8 md:px-16">
           <div className="text-center">
             <p className="text-gray-500 text-xl mb-2">مدير المدرسة / الشيخ</p>
-            <p className="font-bold text-2xl text-gray-800">{school?.sheikhName || user?.name || '................'}</p>
+            <p className="font-bold text-2xl text-gray-800">{school?.sheikhName || '................'}</p>
             <div className="mt-10 border-t-2 border-dashed border-gray-400 w-56 mx-auto"></div>
             <p className="text-sm text-gray-400 mt-2">التوقيع</p>
           </div>
