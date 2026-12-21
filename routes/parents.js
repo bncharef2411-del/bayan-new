@@ -9,7 +9,7 @@ router.use(authMiddleware);
 // جلب جميع أولياء الأمور مع أطفالهم
 router.get('/', async (req, res) => {
   try {
-    const parents = await User.find({ schoolId: req.user.schoolId, role: 'parent' }).select('-password');
+    const parents = await User.find({ schoolId: req.user.schoolId, role: 'parent', isDeleted: { $ne: true } }).select('-password');
     const parentsWithStudents = await Promise.all(parents.map(async (p) => {
       const students = await Student.find({ userId: p._id }).select('name');
       return { ...p.toObject(), students };
@@ -97,5 +97,6 @@ router.put('/:id/link-student', async (req, res) => {
   } catch (error) { res.status(500).json({ error: error.message }); }
 });
 module.exports = router;
+
 
 

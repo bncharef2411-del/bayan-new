@@ -28,8 +28,8 @@ export default function PrintQuran() {
   if (!record) return <div className="text-center py-20 text-gray-500">السجل غير موجود</div>;
 
   const handlePrint = () => window.print();
-  const cornerLogo = school?.cornerLogo || school?.logo;
-  const mainLogo = school?.logo;
+  const cornerLogo = school?.cornerLogoBase64;
+  const mainLogo = school?.logoBase64;
 
   return (
     <div className="min-h-screen bg-gray-200 py-10 px-4 flex flex-col items-center print:bg-white print:p-0 print:block" dir="rtl">
@@ -44,13 +44,29 @@ export default function PrintQuran() {
         <div className="absolute bottom-2 right-2 w-16 h-16 border-b-4 border-r-4 border-amber-500 rounded-br-xl"></div>
         <div className="absolute bottom-2 left-2 w-16 h-16 border-b-4 border-l-4 border-amber-500 rounded-bl-xl"></div>
 
-        {/* الترويسة بالشعارين */}
         <div className="text-center mb-12 relative z-10">
-          <div className="flex justify-between items-center mb-4">
-            <div className="w-24 flex justify-start">
-              {(school?.cornerLogoBase64 || school?.cornerLogo) && <img src={school.cornerLogoBase64 || `http://localhost:3000${school.cornerLogo}`} alt="شعار الزاوية" className="h-20 object-contain" />}
+          {cornerLogo && mainLogo ? (
+            <div className="flex justify-between items-center mb-4">
+              <div className="w-24 flex justify-start">
+                <img src={cornerLogo} alt="شعار الزاوية" className="h-20 object-contain" />
+              </div>
+              <div className="flex-1 text-center">
+                {school?.name && <h2 className="text-3xl font-bold text-gray-700 tracking-widest">{school.name}</h2>}
+                <div className="flex items-center justify-center gap-4 mt-2">
+                  <div className="h-px w-16 bg-amber-500"></div>
+                  <span className="text-amber-500 text-2xl">❖</span>
+                  <div className="h-px w-16 bg-amber-500"></div>
+                </div>
+              </div>
+              <div className="w-24 flex justify-end">
+                <img src={mainLogo} alt="الشعار الرئيسي" className="h-20 object-contain" />
+              </div>
             </div>
-            <div className="flex-1 text-center">
+          ) : (cornerLogo || mainLogo) ? (
+            <div className="text-center mb-4">
+              <div className="flex justify-center mb-3">
+                <img src={cornerLogo || mainLogo} alt="الشعار" className="h-24 object-contain" />
+              </div>
               {school?.name && <h2 className="text-3xl font-bold text-gray-700 tracking-widest">{school.name}</h2>}
               <div className="flex items-center justify-center gap-4 mt-2">
                 <div className="h-px w-16 bg-amber-500"></div>
@@ -58,10 +74,16 @@ export default function PrintQuran() {
                 <div className="h-px w-16 bg-amber-500"></div>
               </div>
             </div>
-            <div className="w-24 flex justify-end">
-              {(school?.logoBase64 || school?.logo) && <img src={school.logoBase64 || `http://localhost:3000${school.logo}`} alt="الشعار الرئيسي" className="h-20 object-contain" />}
+          ) : (
+            <div className="text-center mb-4">
+              {school?.name && <h2 className="text-3xl font-bold text-gray-700 tracking-widest">{school.name}</h2>}
+              <div className="flex items-center justify-center gap-4 mt-2">
+                <div className="h-px w-16 bg-amber-500"></div>
+                <span className="text-amber-500 text-2xl">❖</span>
+                <div className="h-px w-16 bg-amber-500"></div>
+              </div>
             </div>
-          </div>
+          )}
           <h1 className="text-5xl md:text-6xl font-bold text-emerald-900 mb-2 drop-shadow-sm">شهادة إتمام حفظ</h1>
           <p className="text-2xl text-gray-600">بسم الله الرحمن الرحيم</p>
         </div>
@@ -103,4 +125,3 @@ export default function PrintQuran() {
     </div>
   );
 }
-

@@ -17,8 +17,8 @@ router.put('/', async (req, res) => {
     const { name, sheikhName, phone, address, logoBase64, cornerLogoBase64 } = req.body;
     let updateData = { name, sheikhName, phone, address };
 
-    if (logoBase64) updateData.logoBase64 = logoBase64;
-    if (cornerLogoBase64) updateData.cornerLogoBase64 = cornerLogoBase64;
+    if (logoBase64) { updateData.logoBase64 = logoBase64; updateData.logo = null; }
+    if (cornerLogoBase64) { updateData.cornerLogoBase64 = cornerLogoBase64; updateData.cornerLogo = null; }
 
     const school = await School.findByIdAndUpdate(req.user.schoolId, updateData, { new: true });
     res.json({ message: 'تم التحديث بنجاح', school });
@@ -30,8 +30,8 @@ router.delete('/logo/:type', async (req, res) => {
   try {
     const { type } = req.params;
     let updateData = {};
-    if (type === 'main') updateData.logoBase64 = null;
-    else if (type === 'corner') updateData.cornerLogoBase64 = null;
+    if (type === 'main') { updateData.logoBase64 = null; updateData.logo = null; }
+    else if (type === 'corner') { updateData.cornerLogoBase64 = null; updateData.cornerLogo = null; }
     else return res.status(400).json({ error: 'نوع الشعار غير صحيح' });
 
     const school = await School.findByIdAndUpdate(req.user.schoolId, updateData, { new: true });
@@ -40,3 +40,6 @@ router.delete('/logo/:type', async (req, res) => {
 });
 
 module.exports = router;
+
+
+

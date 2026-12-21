@@ -27,8 +27,8 @@ export default function PrintCompetition() {
   if (!competition) return <div className="text-center py-20 text-gray-500">المسابقة غير موجودة</div>;
 
   const winners = competition.participants?.filter(p => p.rank || p.score) || [];
-  const cornerLogo = school?.cornerLogo || school?.logo;
-  const mainLogo = school?.logo;
+  const cornerLogo = school?.cornerLogoBase64;
+  const mainLogo = school?.logoBase64;
 
   return (
     <div className="min-h-screen bg-gray-200 py-10 px-4 flex flex-col items-center print:bg-white print:p-0 print:block" dir="rtl">
@@ -49,11 +49,28 @@ export default function PrintCompetition() {
               <div className="absolute bottom-2 left-2 w-16 h-16 border-b-4 border-l-4 border-amber-500 rounded-bl-xl"></div>
 
               <div className="text-center mb-10 relative z-10">
-                <div className="flex justify-between items-center mb-4">
-                  <div className="w-24 flex justify-start">
-                    {cornerLogo && <img src={`http://localhost:3000${cornerLogo}`} alt="شعار الزاوية" className="h-20 object-contain" />}
+                {cornerLogo && mainLogo ? (
+                  <div className="flex justify-between items-center mb-4">
+                    <div className="w-24 flex justify-start">
+                      <img src={cornerLogo} alt="شعار الزاوية" className="h-20 object-contain" />
+                    </div>
+                    <div className="flex-1 text-center">
+                      {school?.name && <h2 className="text-3xl font-bold text-gray-700 tracking-widest">{school.name}</h2>}
+                      <div className="flex items-center justify-center gap-4 mt-2">
+                        <div className="h-px w-16 bg-amber-500"></div>
+                        <span className="text-amber-500 text-2xl">❖</span>
+                        <div className="h-px w-16 bg-amber-500"></div>
+                      </div>
+                    </div>
+                    <div className="w-24 flex justify-end">
+                      <img src={mainLogo} alt="الشعار الرئيسي" className="h-20 object-contain" />
+                    </div>
                   </div>
-                  <div className="flex-1 text-center">
+                ) : (cornerLogo || mainLogo) ? (
+                  <div className="text-center mb-4">
+                    <div className="flex justify-center mb-3">
+                      <img src={cornerLogo || mainLogo} alt="الشعار" className="h-24 object-contain" />
+                    </div>
                     {school?.name && <h2 className="text-3xl font-bold text-gray-700 tracking-widest">{school.name}</h2>}
                     <div className="flex items-center justify-center gap-4 mt-2">
                       <div className="h-px w-16 bg-amber-500"></div>
@@ -61,10 +78,16 @@ export default function PrintCompetition() {
                       <div className="h-px w-16 bg-amber-500"></div>
                     </div>
                   </div>
-                  <div className="w-24 flex justify-end">
-                    {mainLogo && <img src={`http://localhost:3000${mainLogo}`} alt="الشعار الرئيسي" className="h-20 object-contain" />}
+                ) : (
+                  <div className="text-center mb-4">
+                    {school?.name && <h2 className="text-3xl font-bold text-gray-700 tracking-widest">{school.name}</h2>}
+                    <div className="flex items-center justify-center gap-4 mt-2">
+                      <div className="h-px w-16 bg-amber-500"></div>
+                      <span className="text-amber-500 text-2xl">❖</span>
+                      <div className="h-px w-16 bg-amber-500"></div>
+                    </div>
                   </div>
-                </div>
+                )}
                 <h1 className="text-5xl md:text-6xl font-bold text-indigo-900 mb-2 drop-shadow-sm">شهادة شكر وتقدير</h1>
                 <p className="text-2xl text-gray-600">بسم الله الرحمن الرحيم</p>
               </div>
@@ -77,7 +100,7 @@ export default function PrintCompetition() {
                   <br />
                   <span className="font-bold text-4xl text-indigo-800 border-b-2 border-amber-400 pb-1 px-6 inline-block my-6">{winner.studentName}</span>
                   <br />
-                  وذلك نظير حصوله على <span className="font-bold text-indigo-800 text-3xl">المركز {winner.rank || 'متقدم'}</span>
+                  وذلك نظير حصوله على <span className="font-bold text-indigo-800 text-3xl">{winner.rank || 'مركز متقدم'}</span>
                   {winner.score && <span> بمجموع نقاط <strong className="text-indigo-700">{winner.score}</strong></span>}
                   <br />
                   في مسابقة: <span className="font-bold text-indigo-800">{competition.title}</span>

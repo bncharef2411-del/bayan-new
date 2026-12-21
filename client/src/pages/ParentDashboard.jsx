@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-import { LogOut, BookOpen, Calendar, Award, Loader2, Bell, Trophy, User, MessageSquare, Send, CheckCircle, XCircle } from 'lucide-react';
+import { LogOut, BookOpen, Calendar, Award, Loader2, Bell, MessageSquare, Send, CheckCircle, XCircle, Clock, AlertCircle, Trophy, ChevronDown, ChevronUp } from 'lucide-react';
 
 export default function ParentDashboard() {
   const { user, logout } = useAuth();
@@ -22,6 +22,18 @@ export default function ParentDashboard() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [replyingTo, setReplyingTo] = useState(null);
   const [replyText, setReplyText] = useState('');
+
+  // حالة الطي (Collapse) لكل قسم
+  const [openSections, setOpenSections] = useState({
+    attendance: false,
+    quran: false,
+    competitions: false,
+    ijazat: false,
+  });
+
+  const toggleSection = (section) => {
+    setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -80,10 +92,15 @@ export default function ParentDashboard() {
 
   if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin text-emerald-500" size={48} /></div>;
 
+  const statusLabels = {
+    present: { label: 'حاضر', color: 'bg-green-100 text-green-700', icon: CheckCircle },
+    absent: { label: 'غائب', color: 'bg-red-100 text-red-700', icon: XCircle },
+    late: { label: 'متأخر', color: 'bg-yellow-100 text-yellow-700', icon: Clock },
+    excused: { label: 'مستأذن', color: 'bg-blue-100 text-blue-700', icon: AlertCircle },
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50 pb-12">
-      
-      {/* الترويسة */}
       <header className="bg-white shadow-sm border-b border-blue-100 sticky top-0 z-50">
         <div className="max-w-5xl mx-auto px-6 py-4 flex justify-between items-center">
           <div className="flex items-center gap-3">
@@ -97,7 +114,6 @@ export default function ParentDashboard() {
               <p className="text-xs text-gray-500">بوابة ولي الأمر</p>
             </div>
           </div>
-          
           <div className="flex items-center gap-3">
             <div className="relative">
               <button onClick={() => setShowNotifications(!showNotifications)} className="relative p-2 text-gray-600 hover:bg-gray-100 rounded-full transition-all">
@@ -138,105 +154,132 @@ export default function ParentDashboard() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-6 py-8 space-y-6">
-        
-        {/* بطاقة الطفل */}
+      <main className="max-w-5xl mx-auto px-6 py-8 space-y-4">
         {student && (
           <div className="bg-white rounded-2xl shadow-md p-6 border border-blue-100 flex items-center gap-6">
             <div className="w-20 h-20 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-full flex items-center justify-center text-white font-bold text-3xl shadow-lg">{student.name?.charAt(0)}</div>
             <div>
               <h2 className="text-2xl font-bold text-gray-800">{student.name}</h2>
-              <p className="text-gray-500 mt-1"><User size={16} className="inline" /> {student.gender === 'male' ? 'ذكر' : 'أنثى'}</p>
+              <p className="text-gray-500 mt-1">{student.gender === 'male' ? 'ذكر' : 'أنثى'}</p>
             </div>
           </div>
         )}
 
-        {/* إحصائيات سريعة */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-white rounded-xl shadow-sm p-5 border border-gray-100 flex items-center justify-between">
-            <div><p className="text-sm text-gray-500">سجلات الحفظ</p><p className="text-3xl font-bold text-gray-800">{quran.length}</p></div>
-            <BookOpen className="text-blue-500" size={32} />
-          </div>
-          <div className="bg-white rounded-xl shadow-sm p-5 border border-gray-100 flex items-center justify-between">
-            <div><p className="text-sm text-gray-500">الإجازات</p><p className="text-3xl font-bold text-gray-800">{ijazat.length}</p></div>
-            <Award className="text-purple-500" size={32} />
-          </div>
-          <div className="bg-white rounded-xl shadow-sm p-5 border border-gray-100 flex items-center justify-between">
-            <div><p className="text-sm text-gray-500">المسابقات</p><p className="text-3xl font-bold text-gray-800">{competitions.length}</p></div>
-            <Trophy className="text-amber-500" size={32} />
-          </div>
-        </div>
-
-        {/* سجل الحفظ */}
-        <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
-          <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2"><BookOpen className="text-blue-500" /> سجل الحفظ</h2>
-          {quran.length === 0 ? <p className="text-gray-500 text-sm">لا يوجد سجلات بعد.</p> : (
-            <div className="space-y-2">
-              {quran.slice(0, 5).map(q => (
-                <div key={q._id} className="p-3 bg-gray-50 rounded-lg flex justify-between items-center">
-                  <p className="text-sm font-medium">{q.category === 'quran' ? `سورة ${q.fromSurah}` : q.customTitle}</p>
-                  <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">{q.type === 'memorized' ? 'حفظ' : 'مراجعة'}</span>
+        {/* قسم الحضور (قابل للطي) */}
+        <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+          <button onClick={() => toggleSection('attendance')} className="w-full p-4 flex justify-between items-center hover:bg-gray-50 transition-all">
+            <div className="flex items-center gap-2">
+              <Calendar className="text-amber-500" size={20} />
+              <span className="font-bold text-gray-800">سجل الحضور</span>
+              <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{attendance.length}</span>
+            </div>
+            {openSections.attendance ? <ChevronUp size={20} className="text-gray-400" /> : <ChevronDown size={20} className="text-gray-400" />}
+          </button>
+          {openSections.attendance && (
+            <div className="p-4 border-t border-gray-100">
+              {attendance.length === 0 ? <p className="text-gray-500 text-sm text-center py-4">لا يوجد سجلات حضور.</p> : (
+                <div className="space-y-2">
+                  {attendance.map(a => {
+                    const st = statusLabels[a.status] || statusLabels.present;
+                    const Icon = st.icon;
+                    return (
+                      <div key={a._id} className="p-3 bg-gray-50 rounded-lg flex justify-between items-center">
+                        <span className="font-medium">{new Date(a.date).toLocaleDateString('ar-DZ')}</span>
+                        <span className={`text-xs px-2 py-1 rounded flex items-center gap-1 ${st.color}`}>
+                          <Icon size={12} /> {st.label}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
-              {quran.length > 5 && <p className="text-xs text-center text-gray-400">+ {quran.length - 5} سجلات أخرى</p>}
+              )}
             </div>
           )}
         </div>
 
-        {/* الحضور */}
-        <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
-          <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2"><Calendar className="text-amber-500" /> سجل الحضور</h2>
-          {attendance.length === 0 ? <p className="text-gray-500 text-sm">لا يوجد سجلات حضور بعد.</p> : (
-            <div className="space-y-2">
-              {attendance.slice(0, 5).map(a => (
-                <div key={a._id} className="p-3 bg-gray-50 rounded-lg flex justify-between items-center">
-                  <p className="text-sm">{new Date(a.date).toLocaleDateString('ar-DZ')}</p>
-                  <span className={`text-xs px-2 py-1 rounded flex items-center gap-1 ${a.status === 'present' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                    {a.status === 'present' ? <CheckCircle size={12} /> : <XCircle size={12} />}
-                    {a.status === 'present' ? 'حاضر' : 'غائب'}
-                  </span>
-                </div>
-              ))}
+        {/* قسم الحفظ (قابل للطي) */}
+        <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+          <button onClick={() => toggleSection('quran')} className="w-full p-4 flex justify-between items-center hover:bg-gray-50 transition-all">
+            <div className="flex items-center gap-2">
+              <BookOpen className="text-blue-500" size={20} />
+              <span className="font-bold text-gray-800">سجل الحفظ</span>
+              <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{quran.length}</span>
             </div>
-          )}
-        </div>
-
-        {/* المسابقات */}
-        <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
-          <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2"><Trophy className="text-amber-500" /> المسابقات</h2>
-          {competitions.length === 0 ? <p className="text-gray-500 text-sm">لم يشارك في أي مسابقة بعد.</p> : (
-            <div className="space-y-3">
-              {competitions.map(c => {
-                const myParticipation = c.participants.find(p => p.studentId === user.studentId || p.studentName === student?.name);
-                return (
-                  <div key={c._id} className="p-4 bg-gray-50 rounded-lg border">
-                    <p className="font-bold text-gray-800">{c.title}</p>
-                    <div className="flex gap-4 mt-2 text-sm text-gray-600">
-                      <span>المركز: {myParticipation?.rank || '-'}</span>
-                      <span>النتيجة: {myParticipation?.score || '-'}</span>
+            {openSections.quran ? <ChevronUp size={20} className="text-gray-400" /> : <ChevronDown size={20} className="text-gray-400" />}
+          </button>
+          {openSections.quran && (
+            <div className="p-4 border-t border-gray-100">
+              {quran.length === 0 ? <p className="text-gray-500 text-sm text-center py-4">لا يوجد سجلات حفظ.</p> : (
+                <div className="space-y-2">
+                  {quran.map(q => (
+                    <div key={q._id} className="p-3 bg-gray-50 rounded-lg flex justify-between items-center">
+                      <p className="text-sm font-medium">{q.category === 'quran' ? `سورة ${q.fromSurah}` : q.customTitle}</p>
+                      <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">{q.type === 'memorized' ? 'حفظ' : 'مراجعة'}</span>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* الإجازات */}
-        <div className="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
-          <h2 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2"><Award className="text-purple-500" /> الإجازات</h2>
-          {ijazat.length === 0 ? <p className="text-gray-500 text-sm">لا يوجد إجازات.</p> : (
-            <div className="space-y-3">
-              {ijazat.map(i => (
-                <div key={i._id} className="p-3 bg-gray-50 rounded-lg">
-                  <p className="text-sm font-semibold">{i.description}</p>
-                  <p className="text-xs text-gray-500">{i.matnName}</p>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
           )}
         </div>
 
+        {/* قسم المسابقات (قابل للطي) */}
+        <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+          <button onClick={() => toggleSection('competitions')} className="w-full p-4 flex justify-between items-center hover:bg-gray-50 transition-all">
+            <div className="flex items-center gap-2">
+              <Trophy className="text-amber-500" size={20} />
+              <span className="font-bold text-gray-800">المسابقات</span>
+              <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{competitions.length}</span>
+            </div>
+            {openSections.competitions ? <ChevronUp size={20} className="text-gray-400" /> : <ChevronDown size={20} className="text-gray-400" />}
+          </button>
+          {openSections.competitions && (
+            <div className="p-4 border-t border-gray-100">
+              {competitions.length === 0 ? <p className="text-gray-500 text-sm text-center py-4">لم يشارك في أي مسابقة.</p> : (
+                <div className="space-y-3">
+                  {competitions.map(c => {
+                    const myParticipation = c.participants.find(p => p.studentId === user.studentId || p.studentName === student?.name);
+                    return (
+                      <div key={c._id} className="p-4 bg-gray-50 rounded-lg border">
+                        <p className="font-bold text-gray-800">{c.title}</p>
+                        <div className="flex gap-4 mt-2 text-sm text-gray-600">
+                          <span>المركز: {myParticipation?.rank || '-'}</span>
+                          <span>النتيجة: {myParticipation?.score || '-'}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* قسم الإجازات (قابل للطي) */}
+        <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+          <button onClick={() => toggleSection('ijazat')} className="w-full p-4 flex justify-between items-center hover:bg-gray-50 transition-all">
+            <div className="flex items-center gap-2">
+              <Award className="text-purple-500" size={20} />
+              <span className="font-bold text-gray-800">الإجازات</span>
+              <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{ijazat.length}</span>
+            </div>
+            {openSections.ijazat ? <ChevronUp size={20} className="text-gray-400" /> : <ChevronDown size={20} className="text-gray-400" />}
+          </button>
+          {openSections.ijazat && (
+            <div className="p-4 border-t border-gray-100">
+              {ijazat.length === 0 ? <p className="text-gray-500 text-sm text-center py-4">لا يوجد إجازات.</p> : (
+                <div className="space-y-3">
+                  {ijazat.map(i => (
+                    <div key={i._id} className="p-3 bg-gray-50 rounded-lg">
+                      <p className="text-sm font-semibold">{i.description}</p>
+                      <p className="text-xs text-gray-500">{i.matnName}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </main>
     </div>
   );
