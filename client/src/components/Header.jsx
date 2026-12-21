@@ -48,9 +48,8 @@ export default function Header({ subtitle }) {
 
   return (
     <header className="bg-white shadow-sm border-b border-emerald-100 sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex justify-between items-center gap-2">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex justify-between items-center gap-2">
         
-        {/* الشعار واسم المدرسة - مع تقييد العرض */}
         <div className="flex items-center gap-3 flex-shrink-0">
           {!isDashboard && (
             <Link to="/dashboard" className="hidden sm:flex items-center gap-1 text-sm text-gray-600 hover:text-emerald-600 font-medium bg-gray-50 px-3 py-1.5 rounded-lg border flex-shrink-0">
@@ -58,8 +57,8 @@ export default function Header({ subtitle }) {
             </Link>
           )}
           <div className="flex items-center gap-2">
-            {school?.cornerLogo || school?.logo ? (
-              <img src={`http://localhost:3000${school.cornerLogo || school.logo}`} alt="شعار" className="w-8 h-8 sm:w-10 sm:h-10 object-contain rounded-lg bg-gray-50 p-1 border flex-shrink-0" />
+            {school?.cornerLogoBase64 || school?.logoBase64 ? (
+              <img src={school.cornerLogoBase64 || school.logoBase64} alt="شعار" className="w-8 h-8 sm:w-10 sm:h-10 object-contain rounded-lg bg-gray-50 p-1 border flex-shrink-0" />
             ) : (
               <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl flex items-center justify-center shadow-md text-white text-lg sm:text-xl flex-shrink-0">📖</div>
             )}
@@ -72,7 +71,6 @@ export default function Header({ subtitle }) {
           </div>
         </div>
 
-        {/* أزرار التحكم - تظهر فقط في الشاشات الكبيرة */}
         <div className="hidden md:flex items-center gap-1 lg:gap-2 flex-shrink-0">
           {user && user.role !== 'parent' && (
             <>
@@ -121,13 +119,11 @@ export default function Header({ subtitle }) {
           )}
         </div>
 
-        {/* زر القائمة (Hamburger) - يظهر فقط في الهاتف */}
         <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="md:hidden p-2 text-gray-600 hover:bg-gray-100 rounded-lg flex-shrink-0">
           {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
       </div>
 
-      {/* قائمة الهاتف المنسدلة */}
       {isMenuOpen && (
         <div className="md:hidden bg-white border-t border-gray-100 shadow-lg">
           <div className="px-4 py-3 space-y-1">
@@ -159,5 +155,3 @@ export default function Header({ subtitle }) {
     </header>
   );
 }
-
-
