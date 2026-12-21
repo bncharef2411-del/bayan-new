@@ -25,4 +25,18 @@ router.put('/', async (req, res) => {
   } catch (error) { res.status(500).json({ error: error.message }); }
 });
 
+// حذف شعار معين (logo أو cornerLogo)
+router.delete('/logo/:type', async (req, res) => {
+  try {
+    const { type } = req.params;
+    let updateData = {};
+    if (type === 'main') updateData.logoBase64 = null;
+    else if (type === 'corner') updateData.cornerLogoBase64 = null;
+    else return res.status(400).json({ error: 'نوع الشعار غير صحيح' });
+
+    const school = await School.findByIdAndUpdate(req.user.schoolId, updateData, { new: true });
+    res.json({ message: 'تم حذف الشعار', school });
+  } catch (error) { res.status(500).json({ error: error.message }); }
+});
+
 module.exports = router;

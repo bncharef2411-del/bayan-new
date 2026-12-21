@@ -21,4 +21,13 @@ router.get('/student/:studentId', async (req, res) => {
     res.json({ count: records.length, records });
   } catch (error) { res.status(500).json({ error: error.message }); }
 });
+
+// جلب جميع سجلات الحضور للمدرسة
+router.get('/', async (req, res) => {
+  try {
+    const records = await Attendance.find({ schoolId: req.user.schoolId }).sort({ date: -1 });
+    res.json({ count: records.length, records });
+  } catch (error) { res.status(500).json({ error: error.message }); }
+});
 module.exports = router;
+

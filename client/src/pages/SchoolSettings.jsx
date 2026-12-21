@@ -1,7 +1,7 @@
 ﻿import { useState, useEffect, useRef } from 'react';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-import { Save, Loader2, Upload } from 'lucide-react';
+import { Save, Loader2, Upload, Trash2, Edit } from 'lucide-react';
 import Header from '../components/Header';
 
 export default function SchoolSettings() {
@@ -12,19 +12,24 @@ export default function SchoolSettings() {
   const [cornerLogoPreview, setCornerLogoPreview] = useState(null);
   const [logoBase64, setLogoBase64] = useState(null);
   const [cornerLogoBase64, setCornerLogoBase64] = useState(null);
+  const [editingLogo, setEditingLogo] = useState(false);
+  const [editingCornerLogo, setEditingCornerLogo] = useState(false);
   const logoInputRef = useRef(null);
   const cornerLogoInputRef = useRef(null);
 
-  useEffect(() => {
-    api.get('/school').then(res => {
+  const fetchSchool = async () => {
+    try {
+      const res = await api.get('/school');
       const data = res.data.school;
       setForm({ name: data.name || '', sheikhName: data.sheikhName || '', phone: data.phone || '', address: data.address || '' });
       if (data.logoBase64) setLogoPreview(data.logoBase64);
       else if (data.logo) setLogoPreview(`http://localhost:3000${data.logo}`);
       if (data.cornerLogoBase64) setCornerLogoPreview(data.cornerLogoBase64);
       else if (data.cornerLogo) setCornerLogoPreview(`http://localhost:3000${data.cornerLogo}`);
-    }).catch(console.error).finally(() => setLoading(false));
-  }, []);
+    } catch (err) { console.error(err); } finally { setLoading(false); }
+  };
+
+  useEffect(() => { fetchSchool(); }, []);
 
   const fileToBase64 = (file) => {
     return new Promise((resolve, reject) => {
@@ -41,6 +46,7 @@ export default function SchoolSettings() {
       const base64 = await fileToBase64(file);
       setLogoBase64(base64);
       setLogoPreview(base64);
+      setEditingLogo(false);
     }
   };
 
@@ -50,19 +56,25 @@ export default function SchoolSettings() {
       const base64 = await fileToBase64(file);
       setCornerLogoBase64(base64);
       setCornerLogoPreview(base64);
+      setEditingCornerLogo(false);
     }
+  };
+
+  const handleDeleteLogo = async (type) => {
+    if (!window.confirm('هل أنت متأكد من حذف هذا الشعار؟')) return;
+    try {
+      await api.delete(`/school/logo/${type}`);
+      if (type === 'main') { setLogoPreview(null); setLogoBase64(null); }
+      else { setCornerLogoPreview(null); setCornerLogoBase64(null); }
+      toast.success('تم حذف الشعار');
+    } catch (err) { toast.error('فشل الحذف'); }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const payload = {
-        name: form.name,
-        sheikhName: form.sheikhName,
-        phone: form.phone,
-        address: form.address
-      };
+      const payload = { name: form.name, sheikhName: form.sheikhName, phone: form.phone, address: form.address };
       if (logoBase64) payload.logoBase64 = logoBase64;
       if (cornerLogoBase64) payload.cornerLogoBase64 = cornerLogoBase64;
 
@@ -89,22 +101,53 @@ export default function SchoolSettings() {
               <label className="block text-sm font-medium text-gray-700 mb-2">اسم الشيخ / المدير</label>
               <input value={form.sheikhName} onChange={e => setForm({...form, sheikhName: e.target.value})} className="w-full px-4 py-3 border border-gray-300 rounded-lg" />
             </div>
+
+            {/* الشعار الرئيسي */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">الشعار الرئيسي (للشهادات)</label>
-              <div onClick={() => logoInputRef.current.click()} className="border-2 border-dashed border-gray-300 rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50">
-                {logoPreview ? <img src={logoPreview} alt="الشعار الرئيسي" className="h-32 object-contain mb-2" /> : <Upload className="text-gray-400 mb-2" size={40} />}
-                <p className="text-sm text-gray-500">اضغط لاختيار صورة</p>
+              <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 flex flex-col items-center justify-center">
+                {logoPreview ? (
+                  <>
+                    <img src={logoPreview} alt="الشعار الرئيسي" className="h-32 object-contain mb-2" />
+                    <div className="flex gap-2 mt-2">
+                      <button type="button" onClick={() => logoInputRef.current.click()} className="flex items-center gap-1 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-sm"><Edit size={14} /> تغيير</button>
+                      <button type="button" onClick={() => handleDeleteLogo('main')} className="flex items-center gap-1 px-3 py-1.5 bg-red-50 text-red-600 rounded-lg text-sm"><Trash2 size={14} /> حذف</button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="text-gray-400 mb-2" size={40} />
+                    <p className="text-sm text-gray-500 mb-2">اضغط لاختيار صورة</p>
+                    <button type="button" onClick={() => logoInputRef.current.click()} className="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm">اختيار صورة</button>
+                  </>
+                )}
                 <input type="file" ref={logoInputRef} onChange={handleLogoChange} accept="image/*" className="hidden" />
               </div>
             </div>
+
+            {/* شعار الزاوية */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">شعار الزاوية (للترويسة)</label>
-              <div onClick={() => cornerLogoInputRef.current.click()} className="border-2 border-dashed border-gray-300 rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50">
-                {cornerLogoPreview ? <img src={cornerLogoPreview} alt="شعار الزاوية" className="h-20 object-contain mb-2" /> : <Upload className="text-gray-400 mb-2" size={40} />}
-                <p className="text-sm text-gray-500">اضغط لاختيار صورة</p>
+              <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 flex flex-col items-center justify-center">
+                {cornerLogoPreview ? (
+                  <>
+                    <img src={cornerLogoPreview} alt="شعار الزاوية" className="h-20 object-contain mb-2" />
+                    <div className="flex gap-2 mt-2">
+                      <button type="button" onClick={() => cornerLogoInputRef.current.click()} className="flex items-center gap-1 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-sm"><Edit size={14} /> تغيير</button>
+                      <button type="button" onClick={() => handleDeleteLogo('corner')} className="flex items-center gap-1 px-3 py-1.5 bg-red-50 text-red-600 rounded-lg text-sm"><Trash2 size={14} /> حذف</button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <Upload className="text-gray-400 mb-2" size={40} />
+                    <p className="text-sm text-gray-500 mb-2">اضغط لاختيار صورة</p>
+                    <button type="button" onClick={() => cornerLogoInputRef.current.click()} className="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm">اختيار صورة</button>
+                  </>
+                )}
                 <input type="file" ref={cornerLogoInputRef} onChange={handleCornerLogoChange} accept="image/*" className="hidden" />
               </div>
             </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">الهاتف</label>
@@ -115,6 +158,7 @@ export default function SchoolSettings() {
                 <input value={form.address} onChange={e => setForm({...form, address: e.target.value})} className="w-full px-4 py-3 border border-gray-300 rounded-lg" />
               </div>
             </div>
+
             <button type="submit" disabled={saving} className="w-full py-3 bg-emerald-600 text-white rounded-lg font-semibold flex justify-center items-center gap-2 disabled:opacity-50">
               {saving ? <Loader2 className="animate-spin" size={20} /> : <Save size={20} />} {saving ? 'جاري الحفظ...' : 'حفظ الإعدادات'}
             </button>
