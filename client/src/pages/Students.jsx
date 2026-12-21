@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+﻿import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
@@ -13,6 +13,11 @@ export default function Students() {
   const [search, setSearch] = useState('');
   const [form, setForm] = useState({ name: '', birthDate: '', gender: 'male', parentName: '', parentPhone: '', tagId: '' });
   const [saving, setSaving] = useState(false);
+  
+  // نافذة مسح البطاقة
+  const [showScanModal, setShowScanModal] = useState(false);
+  const [scanValue, setScanValue] = useState('');
+  const scanInputRef = useRef(null);
 
   const fetchStudents = async () => {
     try {
@@ -22,6 +27,14 @@ export default function Students() {
   };
 
   useEffect(() => { fetchStudents(); }, []);
+
+  // التركيز التلقائي عند فتح نافذة المسح
+  useEffect(() => {
+    if (showScanModal) {
+      setScanValue('');
+      setTimeout(() => scanInputRef.current?.focus(), 100);
+    }
+  }, [showScanModal]);
 
   const handleSubmit = async (e) => {
     e.preventDefault(); setSaving(true);
@@ -43,6 +56,16 @@ export default function Students() {
   const handleDelete = async (id) => {
     if (!window.confirm('هل أنت متأكد من الحذف؟ (سيُنقل للمحذوفات)')) return;
     try { await api.delete(`/students/${id}`); toast.success('تم النقل للمحذوفات'); fetchStudents(); } catch (err) { toast.error('فشل'); }
+  };
+
+  // عند الضغط على Enter في حقل المسح (أو انتهاء القارئ من الكتابة)
+  const handleScanSubmit = (e) => {
+    e.preventDefault();
+    if (scanValue.trim()) {
+      setForm({ ...form, tagId: scanValue.trim() });
+      setShowScanModal(false);
+      toast.success('تم مسح البطاقة بنجاح');
+    }
   };
 
   const filtered = students.filter(s => s.name?.includes(search));
@@ -81,6 +104,8 @@ export default function Students() {
           </div>
         )}
       </main>
+
+      {/* نافذة إضافة/تعديل الطفل */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl w-full max-w-lg p-6">
@@ -89,13 +114,48 @@ export default function Students() {
               <input name="name" value={form.name} placeholder="اسم الطفل *" onChange={e => setForm({...form, name: e.target.value})} required className="w-full p-2 border rounded" />
               <input name="birthDate" type="date" value={form.birthDate} onChange={e => setForm({...form, birthDate: e.target.value})} className="w-full p-2 border rounded" />
               <select name="gender" value={form.gender} onChange={e => setForm({...form, gender: e.target.value})} className="w-full p-2 border rounded"><option value="male">ذكر</option><option value="female">أنثى</option></select>
-              <input name="tagId" value={form.tagId} placeholder="معرّف بطاقة RFID (اختياري)" onChange={e => setForm({...form, tagId: e.target.value})} className="w-full p-2 border rounded" />
+              
+              {/* حقل tagId مع زر مسح البطاقة */}
+              <div className="flex gap-2 items-center">
+                <input name="tagId" value={form.tagId} placeholder="معرّف بطاقة RFID" onChange={e => setForm({...form, tagId: e.target.value})} className="flex-1 p-2 border rounded" />
+                <button type="button" onClick={() => setShowScanModal(true)} className="flex items-center gap-1 px-3 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 text-sm">
+                  <CreditCard size={16} /> مسح البطاقة
+                </button>
+              </div>
+              
               <div className="pt-2 border-t">
                 <p className="text-sm font-semibold mb-2">بيانات ولي الأمر</p>
                 <input name="parentName" value={form.parentName} placeholder="الاسم" onChange={e => setForm({...form, parentName: e.target.value})} className="w-full p-2 mb-2 border rounded" />
                 <input name="parentPhone" value={form.parentPhone} placeholder="الهاتف" onChange={e => setForm({...form, parentPhone: e.target.value})} className="w-full p-2 mb-2 border rounded" />
               </div>
               <button type="submit" className="w-full py-2 bg-emerald-600 text-white rounded">{saving ? 'حفظ...' : 'حفظ'}</button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* نافذة مسح البطاقة */}
+      {showScanModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[60]">
+          <div className="bg-white rounded-2xl w-full max-w-md p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-bold">مسح البطاقة</h3>
+              <button onClick={() => setShowScanModal(false)} className="text-gray-400 hover:text-gray-600"><X size={24} /></button>
+            </div>
+            <p className="text-sm text-gray-500 mb-4 text-center">مرر البطاقة على القارئ، وسيتم إدخال الرقم تلقائياً</p>
+            <form onSubmit={handleScanSubmit} className="space-y-4">
+              <input
+                ref={scanInputRef}
+                type="text"
+                value={scanValue}
+                onChange={(e) => setScanValue(e.target.value)}
+                placeholder="في انتظار مسح البطاقة..."
+                className="w-full px-4 py-3 text-center text-2xl border-2 border-indigo-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-mono"
+                autoFocus
+              />
+              <button type="submit" className="w-full py-3 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700">
+                تسجيل الرقم
+              </button>
             </form>
           </div>
         </div>
