@@ -1,13 +1,19 @@
 ﻿const mongoose = require('mongoose');
 
 const notificationSchema = new mongoose.Schema({
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   schoolId: { type: mongoose.Schema.Types.ObjectId, ref: 'School', required: true },
-  senderId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }, // المدير أو المعلم
-  recipientId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // إذا كان لولي أمر محدد (فارغ يعني للجميع)
   title: { type: String, required: true },
   message: { type: String, required: true },
-  type: { type: String, enum: ['general', 'specific'], default: 'general' },
-  readBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  type: { 
+    type: String, 
+    enum: ['attendance', 'quran', 'ijazah', 'justification', 'broadcast'], 
+    required: true 
+  },
+  senderId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // اختياري (للمدير)
+  isRead: { type: Boolean, default: false },
+  reply: { type: String },
+  replyDate: { type: Date },
   createdAt: { type: Date, default: Date.now }
 });
 
