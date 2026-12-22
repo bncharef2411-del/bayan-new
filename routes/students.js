@@ -3,62 +3,52 @@ const router = express.Router();
 const Student = require('../models/Student');
 const User = require('../models/User');
 const authMiddleware = require('../middleware/auth');
+
 router.use(authMiddleware);
 
-// إضافة طالب جديد
 router.post('/', async (req, res) => {
+    console.log('📥 استلام بيانات الطفل:', req.body);
   try {
-    const { name, birthDate, gender, parentName, parentPhone, parentEmail, parentPassword } = req.body;
+    const { name, birthDate, gender, parentName, parentPhone, parentEmail, parentPassword, tagId, parentId } = req.body;
     if (!name) return res.status(400).json({ error: 'اسم الطفل مطلوب' });
-    
-    let parentUserId = null;
-    // التحقق من وجود بريد إلكتروني أو هاتف قبل إنشاء حساب ولي الأمر
-    if (parentEmail || parentPhone) {
-      // البحث عن ولي الأمر باستخدام البريد أو الهاتف (تجنب القيم الفارغة)
-      let query = {};
-      if (parentEmail && parentEmail.trim() !== '') query.email = parentEmail;
-      if (parentPhone && parentPhone.trim() !== '') query.phone = parentPhone;
-      
-      let parentUser = null;
-      if (Object.keys(query).length > 0) {
-          parentUser = await User.findOne({ $or: [query] });
-      }
 
+    // إذا تم إدخال بريد وكلمة مرور لولي الأمر، ننشئ حساباً له
+    let userId = parentId;
+    if (!userId && (parentEmail || parentPhone)) {
+      const User = require('../models/User');
+      let parentUser = await User.findOne({ 
+        $or: [{ email: parentEmail || 'none' }, { phone: parentPhone || 'none' }] 
+      });
       if (!parentUser) {
-        // إنشاء حساب جديد فقط إذا كان لدينا بريد أو هاتف
         let defaultPassword = parentPassword || (birthDate ? birthDate.replace(/[^0-9]/g, '') : '123456');
-        let userData = {
-            schoolId: req.user.schoolId,
-            name: parentName || 'ولي أمر',
-            password: defaultPassword,
-            role: 'parent'
-        };
-        // إضافة البريد فقط إذا كان موجوداً وغير فارغ
-        if (parentEmail && parentEmail.trim() !== '') userData.email = parentEmail;
-        if (parentPhone && parentPhone.trim() !== '') userData.phone = parentPhone;
-        
-        parentUser = await User.create(userData);
+        try {
+          parentUser = await User.create({ 
+            schoolId: req.user.schoolId, 
+            name: parentName || 'ولي أمر', 
+            email: parentEmail, 
+            phone: parentPhone, 
+            password: defaultPassword, 
+            role: 'parent' 
+          });
+          console.log('✅ تم إنشاء ولي الأمر:', parentUser.name, parentUser.email);
+        } catch (createErr) {
+          console.error('❌ خطأ في إنشاء ولي الأمر:', createErr.message);
+          // لا نوقف العملية، نكمل بدون ولي أمر
+        }
       }
-      parentUserId = parentUser._id;
+      userId = parentUser._id;
     }
-    
+
     const student = await Student.create({ 
-        schoolId: req.user.schoolId, 
-        name, 
-        birthDate, 
-        gender, 
-        parentName, 
-        parentPhone, 
-        userId: parentUserId 
+      schoolId: req.user.schoolId, 
+      name, birthDate, gender, parentName, parentPhone, tagId,
+      userId: userId
     });
-    res.status(201).json({ message: 'تم الإضافة', student });
-  } catch (error) { 
-    console.error('خطأ في إضافة طالب:', error);
-    res.status(500).json({ error: error.message }); 
-  }
+    
+    res.status(201).json({ message: 'تم إضافة الطفل', student });
+  } catch (error) { res.status(500).json({ error: error.message }); }
 });
 
-// جلب جميع الطلاب (مع تجاهل المحذوفين)
 router.get('/', async (req, res) => {
   try {
     const students = await Student.find({ schoolId: req.user.schoolId, isDeleted: { $ne: true } });
@@ -66,30 +56,38 @@ router.get('/', async (req, res) => {
   } catch (error) { res.status(500).json({ error: error.message }); }
 });
 
-// تعديل طالب
 router.put('/:id', async (req, res) => {
   try {
+    const { parentEmail, parentPassword } = req.body;
     const student = await Student.findOneAndUpdate(
-        { _id: req.params.id, schoolId: req.user.schoolId }, 
-        req.body, 
-        { new: true }
+      { _id: req.params.id, schoolId: req.user.schoolId }, 
+      req.body, 
+      { new: true }
     );
     res.json({ message: 'تم التعديل', student });
   } catch (error) { res.status(500).json({ error: error.message }); }
 });
 
-// حذف طالب (حذف ناعم)
 router.delete('/:id', async (req, res) => {
   try {
-    await Student.findOneAndUpdate(
-        { _id: req.params.id, schoolId: req.user.schoolId }, 
-        { isDeleted: true }, 
-        { new: true }
-    );
-    res.json({ message: 'تم الحذف' });
+    const studentId = req.params.id;
+    const schoolId = req.user.schoolId;
+    
+    await Student.findOneAndUpdate({ _id: studentId, schoolId }, { isDeleted: true, deletedAt: new Date() });
+    
+    const Quran = require('../models/Quran');
+    const Attendance = require('../models/Attendance');
+    const Ijazat = require('../models/Ijazat');
+    
+    await Quran.deleteMany({ studentId, schoolId });
+    await Attendance.deleteMany({ studentId, schoolId });
+    await Ijazat.deleteMany({ studentId, schoolId });
+    
+    res.json({ message: 'تم النقل للمحذوفات وحذف السجلات المرتبطة' });
   } catch (error) { res.status(500).json({ error: error.message }); }
 });
 
 module.exports = router;
+
 
 

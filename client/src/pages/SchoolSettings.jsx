@@ -157,6 +157,7 @@ export default function SchoolSettings() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">العنوان</label>
                 <input value={form.address} onChange={e => setForm({...form, address: e.target.value})} className="w-full px-4 py-3 border border-gray-300 rounded-lg" />
               </div>
+
             </div>
 
             <button type="submit" disabled={saving} className="w-full py-3 bg-emerald-600 text-white rounded-lg font-semibold flex justify-center items-center gap-2 disabled:opacity-50">
@@ -168,3 +169,6 @@ export default function SchoolSettings() {
     </div>
   );
 }
+
+
+

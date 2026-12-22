@@ -3,7 +3,7 @@
 const attendanceSchema = new mongoose.Schema({
   studentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
   schoolId: { type: mongoose.Schema.Types.ObjectId, ref: 'School', required: true },
-  date: { type: String, required: true }, // تاريخ اليوم بصيغة YYYY-MM-DD (نص)
+  date: { type: String, required: true },
   checkInTime: { type: Date },
   checkOutTime: { type: Date },
   status: { type: String, enum: ['present', 'absent', 'late', 'excused'], default: 'present' },

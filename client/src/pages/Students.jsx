@@ -11,7 +11,7 @@ export default function Students() {
   const [showModal, setShowModal] = useState(false);
   const [editId, setEditId] = useState(null);
   const [search, setSearch] = useState('');
-  const [form, setForm] = useState({ name: '', birthDate: '', gender: 'male', parentName: '', parentPhone: '', tagId: '' });
+  const [form, setForm] = useState({ name: '', birthDate: '', gender: 'male', parentName: '', parentPhone: '', parentEmail: '', parentPassword: '', tagId: '' });
   const [saving, setSaving] = useState(false);
   
   // نافذة مسح البطاقة
@@ -42,14 +42,14 @@ export default function Students() {
       if (editId) await api.put(`/students/${editId}`, form);
       else await api.post('/students', form);
       toast.success('تم الحفظ بنجاح');
-      setShowModal(false); setEditId(null); setForm({ name: '', birthDate: '', gender: 'male', parentName: '', parentPhone: '', tagId: '' });
+      setShowModal(false); setEditId(null); setForm({ name: '', birthDate: '', gender: 'male', parentName: '', parentPhone: '', parentEmail: '', parentPassword: '', tagId: '' });
       fetchStudents();
     } catch (err) { toast.error('فشل الحفظ'); } finally { setSaving(false); }
   };
 
   const handleEdit = (s) => {
     setEditId(s._id);
-    setForm({ name: s.name, birthDate: s.birthDate?.split('T')[0] || '', gender: s.gender, parentName: s.parentName || '', parentPhone: s.parentPhone || '', tagId: s.tagId || '' });
+    setForm({ name: s.name, birthDate: s.birthDate?.split('T')[0] || '', gender: s.gender, parentName: s.parentName || '', parentPhone: s.parentPhone || '', parentEmail: s.parentEmail || '', parentPassword: '', tagId: s.tagId || '' });
     setShowModal(true);
   };
 
@@ -62,8 +62,10 @@ export default function Students() {
   const handleScanSubmit = (e) => {
     e.preventDefault();
     if (scanValue.trim()) {
-      setForm({ ...form, tagId: scanValue.trim() });
+      const newTagId = scanValue.trim();
+      setForm(prev => ({ ...prev, tagId: newTagId }));
       setShowScanModal(false);
+      setScanValue('');
       toast.success('تم مسح البطاقة بنجاح');
     }
   };
@@ -76,7 +78,7 @@ export default function Students() {
       <main className="max-w-7xl mx-auto px-6 py-8">
         <div className="flex justify-between items-center mb-6">
           <div><h2 className="text-2xl font-bold text-gray-800">الأطفال</h2><p className="text-gray-500 text-sm">{students.length} طفل مسجل</p></div>
-          <button onClick={() => { setEditId(null); setForm({ name: '', birthDate: '', gender: 'male', parentName: '', parentPhone: '', tagId: '' }); setShowModal(true); }} className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-lg shadow-md hover:bg-emerald-700"><Plus size={18} /> إضافة طفل</button>
+          <button onClick={() => { setEditId(null); setForm({ name: '', birthDate: '', gender: 'male', parentName: '', parentPhone: '', parentEmail: '', parentPassword: '', tagId: '' }); setShowModal(true); }} className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-lg shadow-md hover:bg-emerald-700"><Plus size={18} /> إضافة طفل</button>
         </div>
         <div className="mb-6 relative">
           <Search className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
@@ -127,6 +129,8 @@ export default function Students() {
                 <p className="text-sm font-semibold mb-2">بيانات ولي الأمر</p>
                 <input name="parentName" value={form.parentName} placeholder="الاسم" onChange={e => setForm({...form, parentName: e.target.value})} className="w-full p-2 mb-2 border rounded" />
                 <input name="parentPhone" value={form.parentPhone} placeholder="الهاتف" onChange={e => setForm({...form, parentPhone: e.target.value})} className="w-full p-2 mb-2 border rounded" />
+                <input name="parentEmail" value={form.parentEmail} type="email" placeholder="البريد الإلكتروني (اختياري)" onChange={e => setForm({...form, parentEmail: e.target.value})} className="w-full p-2 mb-2 border rounded" />
+                <input name="parentPassword" value={form.parentPassword} type="password" placeholder="كلمة المرور (اختياري)" onChange={e => setForm({...form, parentPassword: e.target.value})} className="w-full p-2 border rounded" />
               </div>
               <button type="submit" className="w-full py-2 bg-emerald-600 text-white rounded">{saving ? 'حفظ...' : 'حفظ'}</button>
             </form>
@@ -163,3 +167,5 @@ export default function Students() {
     </div>
   );
 }
+
+

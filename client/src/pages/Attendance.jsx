@@ -8,6 +8,7 @@ export default function Attendance() {
   const [students, setStudents] = useState([]);
   const [attendanceRecords, setAttendanceRecords] = useState([]);
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [startTime, setStartTime] = useState(localStorage.getItem('attendanceStartTime') || '08:00');
   const [records, setRecords] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -44,7 +45,7 @@ export default function Attendance() {
     setSaving(true);
     try {
       const data = Object.entries(records).map(([studentId, status]) => ({ studentId, status }));
-      await api.post('/attendance/bulk', { date, records: data });
+      await api.post('/attendance/bulk', { date, records: data, startTime });
       toast.success('تم حفظ الحضور');
       fetchData();
     } catch (err) { toast.error('فشل الحفظ'); } finally { setSaving(false); }
@@ -67,7 +68,12 @@ export default function Attendance() {
       <main className="max-w-7xl mx-auto px-6 py-8">
         <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div><h2 className="text-2xl font-bold text-gray-800">تسجيل الحضور</h2><p className="text-gray-500 text-sm">اختر التاريخ، وحدد حالة كل طفل (الغائب تلقائياً)</p></div>
-          <div className="flex items-center gap-3"><Calendar className="text-emerald-600" size={20} /><input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="px-4 py-2 border rounded-lg outline-none" /></div>
+          <div className="flex items-center gap-3">
+              <Calendar className="text-emerald-600" size={20} />
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="px-4 py-2 border rounded-lg outline-none" />
+              <label className="text-sm text-gray-600">وقت البداية:</label>
+              <input type="time" lang="en-GB" value={startTime} onChange={(e) => { setStartTime(e.target.value); localStorage.setItem('attendanceStartTime', e.target.value); }} className="px-4 py-2 border rounded-lg outline-none" />
+            </div>
         </div>
 
         {loading ? <div className="flex justify-center py-12"><Loader2 className="animate-spin text-emerald-500" size={40} /></div> : students.length === 0 ? (
@@ -114,3 +120,7 @@ export default function Attendance() {
     </div>
   );
 }
+
+
+
+
