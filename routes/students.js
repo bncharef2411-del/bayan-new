@@ -46,14 +46,14 @@ router.post('/', async (req, res) => {
     });
     
     res.status(201).json({ message: 'تم إضافة الطفل', student });
-  } catch (error) { res.status(500).json({ error: error.message }); }
+  } catch (error) { console.error('❌ خطأ في إضافة الطفل:', error); res.status(500).json({ error: error.message }); }
 });
 
 router.get('/', async (req, res) => {
   try {
     const students = await Student.find({ schoolId: req.user.schoolId, isDeleted: { $ne: true } });
     res.json({ count: students.length, students });
-  } catch (error) { res.status(500).json({ error: error.message }); }
+  } catch (error) { console.error('❌ خطأ في إضافة الطفل:', error); res.status(500).json({ error: error.message }); }
 });
 
 router.put('/:id', async (req, res) => {
@@ -65,7 +65,7 @@ router.put('/:id', async (req, res) => {
       { new: true }
     );
     res.json({ message: 'تم التعديل', student });
-  } catch (error) { res.status(500).json({ error: error.message }); }
+  } catch (error) { console.error('❌ خطأ في إضافة الطفل:', error); res.status(500).json({ error: error.message }); }
 });
 
 router.delete('/:id', async (req, res) => {
@@ -84,10 +84,11 @@ router.delete('/:id', async (req, res) => {
     await Ijazat.deleteMany({ studentId, schoolId });
     
     res.json({ message: 'تم النقل للمحذوفات وحذف السجلات المرتبطة' });
-  } catch (error) { res.status(500).json({ error: error.message }); }
+  } catch (error) { console.error('❌ خطأ في إضافة الطفل:', error); res.status(500).json({ error: error.message }); }
 });
 
 module.exports = router;
+
 
 
 

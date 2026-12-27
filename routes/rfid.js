@@ -2,7 +2,6 @@
 const router = express.Router();
 const Student = require('../models/Student');
 const Attendance = require('../models/Attendance');
-const School = require('../models/School');
 const Notification = require('../models/Notification');
 const authMiddleware = require('../middleware/auth');
 
@@ -19,7 +18,7 @@ function calculateStatus(now, startTimeStr) {
 
 router.post('/scan', async (req, res) => {
   try {
-    const { tagId } = req.body;
+    const { tagId, startTime } = req.body;
     if (!tagId) return res.status(400).json({ error: 'معرّف البطاقة مطلوب' });
 
     const student = await Student.findOne({ tagId, schoolId: req.user.schoolId, isDeleted: false });
@@ -27,14 +26,17 @@ router.post('/scan', async (req, res) => {
 
     const today = new Date().toISOString().split('T')[0];
     const now = new Date();
+    const timeText = now.toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' });
+    const dateText = now.toLocaleDateString('ar-DZ');
 
-    const school = await School.findById(req.user.schoolId);
-    const startTimeStr = school?.attendanceStartTime || '08:00';
-    const status = calculateStatus(now, startTimeStr);
+    const effectiveStartTime = startTime || '08:00';
+    const status = calculateStatus(now, effectiveStartTime);
 
     let attendance = await Attendance.findOne({ studentId: student._id, date: today });
+    let action = 'checkIn';
 
     if (!attendance) {
+      // أول مسح: دخول
       attendance = await Attendance.create({
         studentId: student._id,
         schoolId: req.user.schoolId,
@@ -43,32 +45,50 @@ router.post('/scan', async (req, res) => {
         status,
         recordedBy: req.user.userId
       });
+      action = 'checkIn';
     } else if (!attendance.checkOutTime) {
+      // مسح ثاني: خروج
       attendance.checkOutTime = now;
       await attendance.save();
+      action = 'checkOut';
     } else {
       return res.status(400).json({ error: `تم تسجيل الدخول والخروج بالفعل لـ ${student.name} اليوم` });
     }
 
-    // إرسال إشعار لولي الأمر مع الوقت
+    // إرسال إشعار لولي الأمر (دخول أو خروج) مع الوقت والتاريخ
     if (student.userId) {
-      const statusText = status === 'present' ? 'حاضر' : 'متأخر';
-      const timeText = now.toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' });
+      let title, message;
+      if (action === 'checkIn') {
+        const statusText = status === 'present' ? 'حاضر' : 'متأخر';
+        title = 'تسجيل دخول';
+        message = `تم تسجيل دخول ${student.name} كـ (${statusText}) في الساعة ${timeText} بتاريخ ${dateText}.`;
+      } else {
+        title = 'تسجيل خروج';
+        message = `تم تسجيل خروج ${student.name} في الساعة ${timeText} بتاريخ ${dateText}.`;
+      }
       await Notification.create({
         userId: student.userId,
         schoolId: req.user.schoolId,
-        title: 'تحديث الحضور',
-        message: `تم تسجيل ${student.name} كـ (${statusText}) في الساعة ${timeText}.`,
+        title,
+        message,
         type: 'attendance'
       });
     }
 
+    // رسالة الرد
+    let responseMessage;
+    if (action === 'checkIn') {
+      responseMessage = `تم تسجيل دخول ${student.name} (${status === 'present' ? 'حاضر' : 'متأخر'}) في الساعة ${timeText}`;
+    } else {
+      responseMessage = `تم تسجيل خروج ${student.name} في الساعة ${timeText}`;
+    }
+
     res.json({
-      message: `تم تسجيل ${student.name} (${status === 'present' ? 'حاضر' : 'متأخر'})`,
-      action: attendance.checkOutTime ? 'checkOut' : 'checkIn',
-      status,
+      message: responseMessage,
+      action,
+      status: action === 'checkIn' ? status : undefined,
       student: { name: student.name },
-      time: attendance.checkInTime || attendance.checkOutTime
+      time: action === 'checkIn' ? attendance.checkInTime : attendance.checkOutTime
     });
   } catch (error) { res.status(500).json({ error: error.message }); }
 });

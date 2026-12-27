@@ -25,7 +25,8 @@ export default function RfidScan() {
     setLoading(true);
     setLastResult(null);
     try {
-      const res = await api.post('/rfid/scan', { tagId: tagId.trim() });
+      const startTime = localStorage.getItem('attendanceStartTime') || '08:00';
+      const res = await api.post('/rfid/scan', { tagId: tagId.trim(), startTime });
       setLastResult({ success: true, message: res.data.message, action: res.data.action, student: res.data.student.name });
       toast.success(res.data.message);
       setTagId('');
@@ -92,3 +93,4 @@ export default function RfidScan() {
     </div>
   );
 }
+
