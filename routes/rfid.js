@@ -26,8 +26,8 @@ router.post('/scan', async (req, res) => {
 
     const today = new Date().toISOString().split('T')[0];
     const now = new Date();
-    const timeText = now.toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' });
-    const dateText = now.toLocaleDateString('ar-DZ');
+    const timeText = now.toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Algiers' });
+    const dateText = now.toLocaleDateString('ar-DZ', { timeZone: 'Africa/Algiers' });
 
     const effectiveStartTime = startTime || '08:00';
     const status = calculateStatus(now, effectiveStartTime);
@@ -94,3 +94,4 @@ router.post('/scan', async (req, res) => {
 });
 
 module.exports = router;
+
