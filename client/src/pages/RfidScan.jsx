@@ -10,10 +10,8 @@ export default function RfidScan() {
   const [lastResult, setLastResult] = useState(null);
   const inputRef = useRef(null);
 
-  // التركيز التلقائي على حقل الإدخال
   useEffect(() => {
     inputRef.current?.focus();
-    // إعادة التركيز عند أي نقرة في الصفحة
     const handleClick = () => inputRef.current?.focus();
     document.addEventListener('click', handleClick);
     return () => document.removeEventListener('click', handleClick);
@@ -24,11 +22,26 @@ export default function RfidScan() {
     if (!tagId.trim()) return;
     setLoading(true);
     setLastResult(null);
+
     try {
       const startTime = localStorage.getItem('attendanceStartTime') || '08:00';
       const res = await api.post('/rfid/scan', { tagId: tagId.trim(), startTime });
-      setLastResult({ success: true, message: res.data.message, action: res.data.action, student: res.data.student.name });
-      toast.success(res.data.message);
+      const data = res.data;
+      
+      // تحديد الحالة
+      let statusText = '';
+      if (data.status === 'present') statusText = 'حاضر';
+      else if (data.status === 'late') statusText = 'متأخر';
+      else if (data.action === 'checkOut') statusText = 'خروج';
+      
+      setLastResult({ 
+        success: true, 
+        message: data.message || 'تم المسح', 
+        action: data.action, 
+        student: data.person?.name || data.student?.name,
+        status: statusText
+      });
+      toast.success(data.message || 'تم المسح');
       setTagId('');
     } catch (err) {
       const errorMsg = err.response?.data?.error || 'فشل المسح';
@@ -74,13 +87,15 @@ export default function RfidScan() {
                 <p className={`font-bold ${lastResult.success ? 'text-green-800' : 'text-red-800'}`}>{lastResult.message}</p>
               </div>
               {lastResult.success && (
-                <p className="text-sm text-gray-600 mt-1">الطالب: {lastResult.student} ({lastResult.action === 'checkIn' ? 'دخول' : 'خروج'})</p>
+                <p className="text-sm text-gray-600 mt-1">
+                  {lastResult.student} 
+                  {lastResult.status && ` - ${lastResult.status}`}
+                </p>
               )}
             </div>
           )}
         </div>
 
-        {/* تعليمات */}
         <div className="mt-6 bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-800">
           <p className="font-bold mb-1">تعليمات:</p>
           <ul className="list-disc list-inside space-y-1">
@@ -93,4 +108,3 @@ export default function RfidScan() {
     </div>
   );
 }
-

@@ -17,6 +17,7 @@ router.get('/', async (req, res) => {
     const quran = await Quran.countDocuments({ schoolId, isDeleted: { $ne: true } });
     const ijazat = await Ijazat.countDocuments({ schoolId, isDeleted: { $ne: true } });
     
+    // حضور اليوم فقط (تاريخ اليوم الحالي)
     const attendanceToday = await Attendance.countDocuments({ 
       schoolId, 
       date: today,

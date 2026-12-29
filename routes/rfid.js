@@ -1,6 +1,7 @@
 ﻿const express = require('express');
 const router = express.Router();
 const Student = require('../models/Student');
+const User = require('../models/User');
 const Attendance = require('../models/Attendance');
 const Notification = require('../models/Notification');
 const authMiddleware = require('../middleware/auth');
@@ -21,77 +22,82 @@ router.post('/scan', async (req, res) => {
     const { tagId, startTime } = req.body;
     if (!tagId) return res.status(400).json({ error: 'معرّف البطاقة مطلوب' });
 
-    const student = await Student.findOne({ tagId, schoolId: req.user.schoolId, isDeleted: false });
-    if (!student) return res.status(404).json({ error: 'البطاقة غير مسجلة لأي طفل' });
-
+    const schoolId = req.user.schoolId;
     const today = new Date().toISOString().split('T')[0];
     const now = new Date();
     const timeText = now.toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Algiers' });
     const dateText = now.toLocaleDateString('ar-DZ', { timeZone: 'Africa/Algiers' });
 
+    // 1. البحث في الأطفال
+    let person = await Student.findOne({ tagId, schoolId, isDeleted: false });
+    let personType = 'student';
+
+    // 2. إذا لم نجد، البحث في المعلمين
+    if (!person) {
+      person = await User.findOne({ tagId, schoolId, role: 'teacher', isDeleted: false });
+      personType = 'teacher';
+    }
+
+    if (!person) return res.status(404).json({ error: 'البطاقة غير مسجلة لأي طفل أو معلم' });
+
     const effectiveStartTime = startTime || '08:00';
     const status = calculateStatus(now, effectiveStartTime);
 
-    let attendance = await Attendance.findOne({ studentId: student._id, date: today });
+    // البحث عن سجل حضور اليوم
+    let query = { date: today, schoolId };
+    if (personType === 'student') query.studentId = person._id;
+    else query.teacherId = person._id;
+
+    let attendance = await Attendance.findOne(query);
     let action = 'checkIn';
 
     if (!attendance) {
-      // أول مسح: دخول
       attendance = await Attendance.create({
-        studentId: student._id,
-        schoolId: req.user.schoolId,
-        date: today,
+        ...query,
         checkInTime: now,
         status,
         recordedBy: req.user.userId
       });
       action = 'checkIn';
     } else if (!attendance.checkOutTime) {
-      // مسح ثاني: خروج
       attendance.checkOutTime = now;
       await attendance.save();
       action = 'checkOut';
     } else {
-      return res.status(400).json({ error: `تم تسجيل الدخول والخروج بالفعل لـ ${student.name} اليوم` });
+      return res.status(400).json({ error: `تم تسجيل الدخول والخروج بالفعل لـ ${person.name} اليوم` });
     }
 
-    // إرسال إشعار لولي الأمر (دخول أو خروج) مع الوقت والتاريخ
-    if (student.userId) {
+    // إرسال إشعار
+    if (personType === 'student' && person.userId) {
       let title, message;
       if (action === 'checkIn') {
         const statusText = status === 'present' ? 'حاضر' : 'متأخر';
         title = 'تسجيل دخول';
-        message = `تم تسجيل دخول ${student.name} كـ (${statusText}) في الساعة ${timeText} بتاريخ ${dateText}.`;
+        message = `تم الدخول ${person.name} كـ (${statusText}) في الساعة ${timeText} بتاريخ ${dateText}.`;
       } else {
         title = 'تسجيل خروج';
-        message = `تم تسجيل خروج ${student.name} في الساعة ${timeText} بتاريخ ${dateText}.`;
+        message = `تم الخروج ${person.name} في الساعة ${timeText} بتاريخ ${dateText}.`;
       }
-      await Notification.create({
-        userId: student.userId,
-        schoolId: req.user.schoolId,
-        title,
-        message,
-        type: 'attendance'
-      });
+      await Notification.create({ userId: person.userId, schoolId, title, message, type: 'attendance' });
     }
 
-    // رسالة الرد
     let responseMessage;
     if (action === 'checkIn') {
-      responseMessage = `تم تسجيل دخول ${student.name} (${status === 'present' ? 'حاضر' : 'متأخر'}) في الساعة ${timeText}`;
+      responseMessage = `تم الدخول ${person.name} (${status === 'present' ? 'حاضر' : 'متأخر'}) في الساعة ${timeText}`;
     } else {
-      responseMessage = `تم تسجيل خروج ${student.name} في الساعة ${timeText}`;
+      responseMessage = `تم الخروج ${person.name} في الساعة ${timeText}`;
     }
 
     res.json({
       message: responseMessage,
       action,
       status: action === 'checkIn' ? status : undefined,
-      student: { name: student.name },
+      person: { name: person.name, type: personType },
       time: action === 'checkIn' ? attendance.checkInTime : attendance.checkOutTime
     });
-  } catch (error) { res.status(500).json({ error: error.message }); }
+  } catch (error) { console.error('❌ خطأ في مسح البطاقة:', error); res.status(500).json({ error: error.message }); }
 });
 
 module.exports = router;
+
 

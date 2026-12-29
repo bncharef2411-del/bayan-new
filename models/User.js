@@ -8,6 +8,7 @@ const userSchema = new mongoose.Schema({
   phone: { type: String, trim: true },
   password: { type: String, required: true },
   role: { type: String, enum: ['admin', 'teacher', 'parent'], default: 'teacher' },
+  tagId: { type: String, unique: true, sparse: true }, // بطاقة RFID للمعلم
   isDeleted: { type: Boolean, default: false },
   deletedAt: { type: Date },
   createdAt: { type: Date, default: Date.now }

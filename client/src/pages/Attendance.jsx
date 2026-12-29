@@ -16,22 +16,32 @@ export default function Attendance() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [studentsRes, attendanceRes] = await Promise.all([
+      const [studentsRes, teachersRes, attendanceRes] = await Promise.all([
         api.get('/students'),
+        api.get('/teachers'),
         api.get(`/attendance?date=${date}`)
       ]);
       const studentsList = studentsRes.data.students || [];
+      const teachersList = teachersRes.data.teachers || [];
       const existingRecords = attendanceRes.data.records || [];
       
-      setStudents(studentsList);
+      // دمج الأطفال والمعلمين في قائمة واحدة
+      const allPeople = [
+        ...studentsList.map(s => ({ ...s, personType: 'student' })),
+        ...teachersList.map(t => ({ ...t, personType: 'teacher' }))
+      ];
+      
+      setStudents(allPeople);
       setAttendanceRecords(existingRecords);
       
       const existing = {};
-      studentsList.forEach(s => {
-        const record = existingRecords.find(r => r.studentId === s._id || r.studentId?._id === s._id);
+      allPeople.forEach(s => {
+        const record = existingRecords.find(r => String(r.studentId?._id || r.studentId) === String(s._id) || String(r.teacherId?._id || r.teacherId) === String(s._id));
         existing[s._id] = record ? record.status : 'absent';
       });
       setRecords(existing);
+        console.log('existingRecords:', existingRecords);
+        console.log('existing:', existing);
     } catch (err) { toast.error('فشل جلب البيانات'); } finally { setLoading(false); }
   };
 
@@ -44,7 +54,16 @@ export default function Attendance() {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const data = Object.entries(records).map(([studentId, status]) => ({ studentId, status }));
+      // نحتاج إلى معرفة نوع كل شخص (طالب أم معلم)
+      const data = Object.entries(records).map(([personId, status]) => {
+        const person = students.find(s => s._id === personId);
+        return { 
+          studentId: person?.personType === 'student' ? personId : undefined,
+          teacherId: person?.personType === 'teacher' ? personId : undefined,
+          status, 
+          personType: person?.personType || 'student'
+        };
+      });
       await api.post('/attendance/bulk', { date, records: data, startTime });
       toast.success('تم حفظ الحضور');
       fetchData();
@@ -58,8 +77,13 @@ export default function Attendance() {
     { value: 'excused', label: 'مستأذن', icon: AlertCircle, color: 'bg-blue-100 text-blue-700 border-blue-300' },
   ];
 
-  const getStudentRecord = (studentId) => {
-    return attendanceRecords.find(r => r.studentId === studentId || r.studentId?._id === studentId);
+  const getStudentRecord = (personId) => {
+    return attendanceRecords.find(r => 
+      r.studentId === personId || 
+      r.studentId?._id === personId ||
+      r.teacherId === personId ||
+      r.teacherId?._id === personId
+    );
   };
 
   return (
@@ -80,10 +104,45 @@ export default function Attendance() {
           <div className="text-center py-12 bg-white rounded-xl shadow-sm"><p className="text-gray-500">لا يوجد أطفال.</p></div>
         ) : (
           <>
-            <div className="bg-white rounded-xl shadow-md border overflow-hidden">
-              {students.map((s, i) => {
-                const record = getStudentRecord(s._id);
-                return (
+            {/* قسم المعلمون */}
+            {students.filter(s => s.personType === 'teacher').length > 0 && (
+              <div className="bg-white rounded-xl shadow-md border overflow-hidden mb-6">
+                <div className="p-4 bg-indigo-50 border-b font-bold text-indigo-900">المعلمون</div>
+                {students.filter(s => s.personType === 'teacher').map((s, i) => {
+                  const record = getStudentRecord(s._id);
+                  return (
+                    <div key={s._id} className={`p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 ${i !== students.filter(s => s.personType === 'teacher').length - 1 ? 'border-b' : ''}`}>
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-indigo-500 rounded-full flex items-center justify-center text-white font-bold">{s.name?.charAt(0)}</div>
+                        <div>
+                          <p className="font-semibold text-gray-800">{s.name}</p>
+                          <p className="text-xs text-gray-500">{s.phone || '—'}</p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {statusOptions.map(opt => {
+                          const Icon = opt.icon;
+                          const selected = records[s._id] === opt.value;
+                          return (
+                            <button key={opt.value} onClick={() => handleStatusChange(s._id, opt.value)} className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium border transition-all ${selected ? opt.color + ' shadow-sm' : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'}`}>
+                              <Icon size={14} /> {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* قسم الطلبة */}
+            {students.filter(s => s.personType !== 'teacher').length > 0 && (
+              <div className="bg-white rounded-xl shadow-md border overflow-hidden">
+                <div className="p-4 bg-emerald-50 border-b font-bold text-emerald-900">الطلبة</div>
+                {students.filter(s => s.personType !== 'teacher').map((s, i) => {
+                  const record = getStudentRecord(s._id);
+                  return (
                   <div key={s._id} className={`p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 ${i !== students.length - 1 ? 'border-b' : ''}`}>
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 bg-emerald-500 rounded-full flex items-center justify-center text-white font-bold">{s.name?.charAt(0)}</div>
@@ -110,9 +169,10 @@ export default function Attendance() {
                       })}
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
             <button onClick={handleSave} disabled={saving} className="mt-6 w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-emerald-600 text-white rounded-lg font-semibold shadow-md disabled:opacity-50"><Save size={18} /> {saving ? 'جاري الحفظ...' : 'حفظ الحضور'}</button>
           </>
         )}
@@ -120,6 +180,14 @@ export default function Attendance() {
     </div>
   );
 }
+
+
+
+
+
+
+
+
 
 
 
