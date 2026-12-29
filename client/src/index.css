@@ -1,2 +1,43 @@
 ﻿@import "tailwindcss";
-body { font-family: 'Tajawal', sans-serif; direction: rtl; background-color: #f9fafb; }
+
+body {
+  font-family: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+  direction: rtl;
+  background-color: #f9fafb;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+/* ألوان مخصصة */
+:root {
+  --color-emerald: #10b981;
+  --color-teal: #14b8a6;
+  --color-blue: #3b82f6;
+  --color-indigo: #6366f1;
+  --color-purple: #8b5cf6;
+  --color-pink: #ec4899;
+  --color-amber: #f59e0b;
+  --color-orange: #f97316;
+}
+
+/* تحسينات للبطاقات */
+.card-hover {
+  transition: all 0.3s ease;
+}
+.card-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* تدرجات جميلة */
+.gradient-emerald { background: linear-gradient(135deg, #10b981, #14b8a6); }
+.gradient-blue { background: linear-gradient(135deg, #3b82f6, #6366f1); }
+.gradient-purple { background: linear-gradient(135deg, #8b5cf6, #ec4899); }
+.gradient-amber { background: linear-gradient(135deg, #f59e0b, #f97316); }

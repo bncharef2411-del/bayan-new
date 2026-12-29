@@ -1,4 +1,6 @@
 ﻿const express = require('express');
+const rfidRoutes = require('./routes/rfid');
+const badgeRoutes = require('./routes/badges');
 const mongoose = require('mongoose');
 const cors = require('cors');
 require('dotenv').config();
@@ -52,18 +54,20 @@ app.use('/api/notifications', notificationRoutes);
 const path = require('path');
 
 // تقديم ملفات React المبنية
+app.use('/api/rfid', rfidRoutes);
+app.use('/api/badges', badgeRoutes);
 app.use(express.static(path.join(__dirname, 'client', 'dist')));
 
 // أي مسار غير معروف (مثل /login أو /dashboard) سيتم توجيهه إلى React
 app.get(/(.*)/, (req, res) => {
     res.sendFile(path.join(__dirname, 'client', 'dist', 'index.html'));
 });
-const rfidRoutes = require('./routes/rfid');
-app.use('/api/rfid', rfidRoutes);
-
 app.listen(PORT, () => {
   console.log(`🚀 الخادم يعمل على http://localhost:${PORT}`);
 });
+
+
+
 
 
 
