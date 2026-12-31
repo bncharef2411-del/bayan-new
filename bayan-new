@@ -1,0 +1,13 @@
+warning: in the working copy of 'client/src/components/Header.jsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/pages/Dashboard.jsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/pages/ParentDashboard.jsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/pages/StudentProfile.jsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'reset-all.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server.js', LF will be replaced by CRLF the next time Git touches it
+ client/src/components/Header.jsx     | 76 [32m+++++++++++++++++++[m[31m-----------------[m
+ client/src/pages/Dashboard.jsx       |  3 [32m+[m[31m-[m
+ client/src/pages/ParentDashboard.jsx | 55 [32m++++++++++++++++++++++++++[m
+ client/src/pages/StudentProfile.jsx  |  5 [32m++[m[31m-[m
+ reset-all.js                         | 19 [32m+++++[m[31m----[m
+ server.js                            |  3 [32m++[m
+ 6 files changed, 116 insertions(+), 45 deletions(-)

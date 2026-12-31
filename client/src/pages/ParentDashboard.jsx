@@ -23,6 +23,9 @@ export default function ParentDashboard() {
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [replyingTo, setReplyingTo] = useState(null);
+  const [showVisitModal, setShowVisitModal] = useState(false);
+  const [visitMessage, setVisitMessage] = useState('');
+  const [totalPoints, setTotalPoints] = useState(0);
   const [replyText, setReplyText] = useState('');
 
   const [openSections, setOpenSections] = useState({
@@ -37,6 +40,15 @@ export default function ParentDashboard() {
   const toggleSection = (section) => {
     setOpenSections(prev => ({ ...prev, [section]: !prev[section] }));
   };
+
+  useEffect(() => {
+    // التحقق من الحضور اليومي
+    const today = new Date().toISOString().split('T')[0];
+    const lastVisit = localStorage.getItem('parentLastVisit');
+    if (lastVisit !== today) {
+      setShowVisitModal(true);
+    }
+  }, []);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -83,6 +95,22 @@ export default function ParentDashboard() {
       setNotifications(notifications.map(n => n._id === id ? { ...n, isRead: true } : n));
       setUnreadCount(prev => Math.max(0, prev - 1));
     } catch (err) { console.error(err); }
+  };
+
+  const handleVisit = async () => {
+    try {
+      const res = await api.post('/points/parent-visit');
+      setVisitMessage(res.data.message);
+      setTotalPoints(res.data.totalPoints);
+      const today = new Date().toISOString().split('T')[0];
+      localStorage.setItem('parentLastVisit', today);
+      setTimeout(() => {
+        setShowVisitModal(false);
+        setVisitMessage('');
+      }, 3000);
+    } catch (err) {
+      toast.error('فشل تسجيل الحضور');
+    }
   };
 
   const handleSendReply = async (id) => {
@@ -315,6 +343,33 @@ export default function ParentDashboard() {
           )}
         </div>
       </main>
+    
+      {/* نافذة الحضور اليومي */}
+      {showVisitModal && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-[100]">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 text-center">
+            <div className="w-16 h-16 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+              <span className="text-3xl">👋</span>
+            </div>
+            <h3 className="text-xl font-bold text-gray-800 mb-2">مرحباً بك!</h3>
+            <p className="text-gray-500 mb-4">شكراً لمتابعة ابنكم. اضغط على الزر لتأكيد حضورك اليومي.</p>
+            {visitMessage && (
+              <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
+                {visitMessage}
+              </div>
+            )}
+            <button
+              onClick={handleVisit}
+              className="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl font-bold hover:from-emerald-600 hover:to-teal-700 transition-all shadow-md"
+            >
+              حضرت اليوم ✅
+            </button>
+            <p className="text-xs text-gray-400 mt-3">حضورك يمنح ابنك نقطة تحفيزية</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
+

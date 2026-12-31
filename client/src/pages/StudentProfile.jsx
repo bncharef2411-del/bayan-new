@@ -14,6 +14,7 @@ export default function StudentProfile() {
   const [ijazat, setIjazat] = useState([]);
   const [evaluations, setEvaluations] = useState([]);
   const [badges, setBadges] = useState([]);
+  const [totalPoints, setTotalPoints] = useState(0);
 
   // نموذج التقييم
   const [showEvalModal, setShowEvalModal] = useState(false);
@@ -43,6 +44,7 @@ export default function StudentProfile() {
           if (i.status === 'fulfilled') setIjazat(i.value.data.ijazat || []);
           if (ev.status === 'fulfilled') setEvaluations(ev.value.data.evaluations || []);
           if (b.status === 'fulfilled') setBadges(b.value.data.badges || []);
+          if (pts.status === 'fulfilled') setTotalPoints(pts.value.data.totalPoints || 0);
         }
       } catch (err) { console.error(err); } finally { setLoading(false); }
     };
@@ -94,7 +96,7 @@ export default function StudentProfile() {
       <main className="max-w-7xl mx-auto px-6">
         <div className="bg-white rounded-2xl shadow-md p-6 mb-6 border flex items-center gap-6">
           <div className="w-20 h-20 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-full flex items-center justify-center text-white font-bold text-3xl">{student.name?.charAt(0)}</div>
-          <div><h1 className="text-2xl font-bold text-gray-800">{student.name}</h1><p className="text-gray-500 flex items-center gap-2 mt-1"><User size={16} /> {student.gender === 'male' ? 'ذكر' : 'أنثى'} | {student.parentPhone && <Phone size={16} />} {student.parentPhone}</p></div>
+          <div><h1 className="text-2xl font-bold text-gray-800">{student.name}</h1><p className="text-gray-500 flex items-center gap-2 mt-1"><User size={16} /> {student.gender === 'male' ? 'ذكر' : 'أنثى'} | {student.parentPhone && <Phone size={16} />} {student.parentPhone}</p><p className="text-sm font-bold text-amber-600 mt-2">⭐ رصيد النقاط: {totalPoints}</p></div>
         </div>
         <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
           {tabs.map(t => { const Icon = t.icon; return (
@@ -204,4 +206,5 @@ export default function StudentProfile() {
     </div>
   );
 }
+
 

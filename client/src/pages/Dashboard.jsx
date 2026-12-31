@@ -38,7 +38,7 @@ export default function Dashboard() {
       <Header />
       <main className="max-w-7xl mx-auto px-6 py-8">
         <div className="mb-8">
-          <h2 className="text-3xl font-bold text-gray-800 mb-2">مرحباً، {user?.name} 👋</h2>
+          <h2 className="text-3xl font-bold text-gray-800 mb-2">مرحباً بك في لوحة التحكم 👋</h2>
           <p className="text-gray-500">نظرة عامة على نشاط المدرسة</p>
         </div>
 
@@ -134,3 +134,4 @@ export default function Dashboard() {
     </div>
   );
 }
+
