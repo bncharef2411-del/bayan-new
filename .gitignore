@@ -7,3 +7,12 @@ build/
 public/uploads/
 client/node_modules/
 client/dist/
+
+# Temporary test scripts
+check-*.js
+delete-*.js
+reset-*.js
+create-test-parent.js
+get-point-id.js
+list-users.js
+list-points.js

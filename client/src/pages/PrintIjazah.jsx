@@ -38,13 +38,13 @@ export default function PrintIjazah() {
         <button onClick={handlePrint} className="bg-emerald-600 text-white px-6 py-2.5 rounded-xl flex items-center gap-2"><Printer size={18} /> طباعة</button>
       </div>
       
-      <div className="w-full max-w-4xl bg-[#fdfbf7] p-10 md:p-16 shadow-2xl print:shadow-none relative" style={{ fontFamily: "'Amiri', serif", border: '12px solid #065f46', outline: '2px solid #d97706', outlineOffset: '-20px' }}>
+      <div className="print-page w-full max-w-4xl bg-[#fdfbf7] p-10 md:p-16 shadow-2xl print:shadow-none relative flex flex-col" style={{ fontFamily: "'Amiri', serif", border: '12px solid #065f46', outline: '2px solid #d97706', outlineOffset: '-20px' }}>
         <div className="absolute top-2 right-2 w-16 h-16 border-t-4 border-r-4 border-amber-500 rounded-tr-xl"></div>
         <div className="absolute top-2 left-2 w-16 h-16 border-t-4 border-l-4 border-amber-500 rounded-tl-xl"></div>
         <div className="absolute bottom-2 right-2 w-16 h-16 border-b-4 border-r-4 border-amber-500 rounded-br-xl"></div>
         <div className="absolute bottom-2 left-2 w-16 h-16 border-b-4 border-l-4 border-amber-500 rounded-bl-xl"></div>
 
-        <div className="text-center mb-12 relative z-10">
+        <div className="print-header text-center mb-12 relative z-10">
           {cornerLogo && mainLogo ? (
             <div className="flex justify-between items-center mb-4">
               <div className="w-24 flex justify-start">
@@ -88,7 +88,7 @@ export default function PrintIjazah() {
           <p className="text-2xl text-gray-600">بسم الله الرحمن الرحيم</p>
         </div>
 
-        <div className="text-center mb-12 relative z-10">
+        <div className="print-header text-center mb-12 relative z-10">
           <p className="text-2xl md:text-3xl leading-[2.5] text-gray-800">
             الحمد لله رب العالمين، والصلاة والسلام على أشرف المرسلين.
             <br />
@@ -105,7 +105,7 @@ export default function PrintIjazah() {
           </p>
         </div>
 
-        <div className="flex justify-between items-end mt-24 relative z-10 px-8 md:px-16">
+        <div className="print-footer flex justify-between items-end mt-24 relative z-10 px-8 md:px-16">
           <div className="text-center">
             <p className="text-gray-500 text-xl mb-2">مدير المدرسة / الشيخ</p>
             <p className="font-bold text-2xl text-gray-800">{school?.sheikhName || '................'}</p>
@@ -123,3 +123,4 @@ export default function PrintIjazah() {
     </div>
   );
 }
+

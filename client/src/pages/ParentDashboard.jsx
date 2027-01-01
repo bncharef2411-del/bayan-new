@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-import { LogOut, BookOpen, Calendar, Award, Loader2, Bell, MessageSquare, Send, CheckCircle, XCircle, Clock, AlertCircle, Trophy, ChevronDown, ChevronUp, Star } from 'lucide-react';
+import { LogOut, BookOpen, Calendar, Award, Loader2, Bell, MessageSquare, Send, CheckCircle, XCircle, Clock, AlertCircle, Trophy, ChevronDown, ChevronUp, Star, Coins } from 'lucide-react';
 
 export default function ParentDashboard() {
   const { user, logout } = useAuth();
@@ -26,6 +26,8 @@ export default function ParentDashboard() {
   const [showVisitModal, setShowVisitModal] = useState(false);
   const [visitMessage, setVisitMessage] = useState('');
   const [totalPoints, setTotalPoints] = useState(0);
+  const [pointsHistory, setPointsHistory] = useState([]);
+  const [autoEval, setAutoEval] = useState({ stars: 0, label: '', studentPoints: 0, schoolAverage: 0, percentage: 0 });
   const [replyText, setReplyText] = useState('');
 
   const [openSections, setOpenSections] = useState({
@@ -35,6 +37,7 @@ export default function ParentDashboard() {
     ijazat: false,
     evaluations: false,
     badges: false,
+    points: false,
   });
 
   const toggleSection = (section) => {
@@ -42,19 +45,20 @@ export default function ParentDashboard() {
   };
 
   useEffect(() => {
-    // التحقق من الحضور اليومي
+    // التحقق من الحضور اليومي (مفتاح خاص بكل ولي أمر)
+    if (!user?.id) return;
     const today = new Date().toISOString().split('T')[0];
-    const lastVisit = localStorage.getItem('parentLastVisit');
+    const lastVisit = localStorage.getItem(`parentLastVisit_${user.id}`);
     if (lastVisit !== today) {
       setShowVisitModal(true);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
     const fetchData = async () => {
       if (!user?.studentId) { setLoading(false); return; }
       try {
-        const [studentRes, schoolRes, quranRes, ijazatRes, compRes, attRes, evalRes, badgeRes, notifRes] = await Promise.all([
+        const [studentRes, schoolRes, quranRes, ijazatRes, compRes, attRes, evalRes, badgeRes, notifRes, pointsRes, autoEvalRes] = await Promise.all([
           api.get('/students'),
           api.get('/school'),
           api.get(`/quran/student/${user.studentId}`),
@@ -63,7 +67,8 @@ export default function ParentDashboard() {
           api.get(`/attendance/student/${user.studentId}`),
           api.get(`/evaluations/student/${user.studentId}`),
           api.get(`/badges/student/${user.studentId}`),
-          api.get('/notifications')
+          api.get('/notifications'),
+          api.get(`/points/${user.studentId}`)
         ]);
         
         const foundStudent = studentRes.data.students.find(s => s._id === user.studentId);
@@ -74,6 +79,9 @@ export default function ParentDashboard() {
         setAttendance(attRes.data.records || []);
         setEvaluations(evalRes.data.evaluations || []);
         setBadges(badgeRes.data.badges || []);
+        setTotalPoints(pointsRes.data.totalPoints || 0);
+        setPointsHistory(pointsRes.data.history || []);
+        setAutoEval(autoEvalRes.data || { stars: 0, label: '', studentPoints: 0, schoolAverage: 0, percentage: 0 });
         
         const allComps = compRes.data.competitions || [];
         const myComps = allComps.filter(c => c.participants?.some(p => p.studentId === user.studentId || p.studentName === foundStudent?.name));
@@ -103,7 +111,7 @@ export default function ParentDashboard() {
       setVisitMessage(res.data.message);
       setTotalPoints(res.data.totalPoints);
       const today = new Date().toISOString().split('T')[0];
-      localStorage.setItem('parentLastVisit', today);
+      localStorage.setItem(`parentLastVisit_${user.id}`, today);
       setTimeout(() => {
         setShowVisitModal(false);
         setVisitMessage('');
@@ -196,9 +204,60 @@ export default function ParentDashboard() {
             <div>
               <h2 className="text-2xl font-bold text-gray-800">{student.name}</h2>
               <p className="text-gray-500 mt-1">{student.gender === 'male' ? 'ذكر' : 'أنثى'}</p>
+              <div className="mt-2 inline-flex items-center gap-2 px-3 py-1 bg-gradient-to-r from-emerald-100 to-teal-100 rounded-lg border border-emerald-200">
+                <Coins size={16} className="text-emerald-600" />
+                <span className="text-sm font-bold text-emerald-700">رصيد النقاط: {totalPoints}</span>
+              </div>
             </div>
           </div>
         )}
+
+        {/* قسم النقاط */}
+        <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+          <button onClick={() => toggleSection('points')} className="w-full p-4 flex justify-between items-center hover:bg-gray-50 transition-all">
+            <div className="flex items-center gap-2"><Coins className="text-emerald-500" size={20} /><span className="font-bold text-gray-800">النقاط</span><span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{pointsHistory.length}</span></div>
+            {openSections.points ? <ChevronUp size={20} className="text-gray-400" /> : <ChevronDown size={20} className="text-gray-400" />}
+          </button>
+          {openSections.points && (
+            <div className="p-4 border-t border-gray-100">
+              <div className="mb-4 p-4 bg-gradient-to-br from-emerald-50 to-teal-50 rounded-xl border border-emerald-100 flex items-center gap-3">
+                <div className="w-12 h-12 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-xl flex items-center justify-center text-white shadow-md"><Coins size={24} /></div>
+                <div>
+                  <p className="text-sm text-gray-500">الرصيد الإجمالي</p>
+                  <p className="text-3xl font-bold text-emerald-700">{totalPoints}</p>
+                </div>
+              </div>
+              {autoEval.stars > 0 && (
+                <div className="mb-4 p-3 bg-gradient-to-br from-amber-50 to-yellow-50 rounded-xl border border-amber-200">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
+                    <span className="text-sm font-bold text-amber-700">التقييم التلقائي (هذا الشهر):</span>
+                    <div className="flex gap-0.5">
+                      {[1,2,3,4,5].map(s => <Star key={s} size={16} className={s <= autoEval.stars ? 'text-amber-500 fill-amber-500' : 'text-gray-300'} />)}
+                    </div>
+                    <span className="text-sm font-bold text-amber-700">{autoEval.label}</span>
+                  </div>
+                  <p className="text-xs text-gray-600">نقاطك: {autoEval.studentPoints} | متوسط المدرسة: {autoEval.schoolAverage} | النسبة: {autoEval.percentage}%</p>
+                </div>
+              )}
+              {pointsHistory.length === 0 ? <p className="text-gray-500 text-sm text-center py-4">لا يوجد سجلات نقاط.</p> : (
+                <div className="space-y-2">
+                  {pointsHistory.map(entry => (
+                    <div key={entry._id} className="p-3 bg-gradient-to-br from-emerald-50 to-teal-50 rounded-lg flex justify-between items-start gap-3">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-xl font-bold text-emerald-700">+{entry.points}</span>
+                          <span className="text-xs text-gray-500">نقطة</span>
+                        </div>
+                        <p className="text-sm text-gray-700 font-medium">{entry.reason}</p>
+                        <p className="text-xs text-gray-400 mt-1">بواسطة: {entry.teacherName || '-'} | {new Date(entry.date).toLocaleDateString('ar-DZ')}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* قسم التقييمات */}
         <div className="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
@@ -371,5 +430,10 @@ export default function ParentDashboard() {
     </div>
   );
 }
+
+
+
+
+
 
 

@@ -2,7 +2,7 @@
 import { useParams, Link } from 'react-router-dom';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
-import { ArrowRight, BookOpen, Calendar, Award, User, Phone, Loader2, Star, Plus, X, Trash2 } from 'lucide-react';
+import { ArrowRight, BookOpen, Calendar, Award, User, Phone, Loader2, Star, Plus, X, Trash2, Pencil, Coins } from 'lucide-react';
 
 export default function StudentProfile() {
   const { id } = useParams();
@@ -25,6 +25,18 @@ export default function StudentProfile() {
   const [showBadgeModal, setShowBadgeModal] = useState(false);
   const [badgeForm, setBadgeForm] = useState({ title: '', description: '', icon: '🏆' });
 
+  // نموذج النقاط
+  const [showPointsModal, setShowPointsModal] = useState(false);
+  const [pointsForm, setPointsForm] = useState({ points: 1, reason: '' });
+
+  // نموذج تعديل النقاط + قائمة history
+  const [showEditPointModal, setShowEditPointModal] = useState(false);
+  const [editingPoint, setEditingPoint] = useState(null);
+  const [editPointForm, setEditPointForm] = useState({ points: 1, reason: '' });
+  const [pointsHistory, setPointsHistory] = useState([]);
+  const [pointId, setPointId] = useState(null);
+  const [autoEval, setAutoEval] = useState({ stars: 0, label: '', studentPoints: 0, schoolAverage: 0, percentage: 0 });
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -32,19 +44,28 @@ export default function StudentProfile() {
         const found = studentsRes.data.students.find(s => s._id === id);
         setStudent(found);
         if (found) {
-          const [q, a, i, ev, b] = await Promise.allSettled([
+          const [q, a, i, ev, b, pts, autoEvalRes] = await Promise.allSettled([
             api.get(`/quran/student/${id}`),
             api.get(`/attendance/student/${id}`),
             api.get(`/ijazat/student/${id}`),
             api.get(`/evaluations/student/${id}`),
-            api.get(`/badges/student/${id}`)
+            api.get(`/badges/student/${id}`),
+            api.get(`/points/${id}`),
+            api.get(`/points/auto-evaluation/${id}`)
           ]);
           if (q.status === 'fulfilled') setQuran(q.value.data.progress || []);
           if (a.status === 'fulfilled') setAttendance(a.value.data.records || []);
           if (i.status === 'fulfilled') setIjazat(i.value.data.ijazat || []);
           if (ev.status === 'fulfilled') setEvaluations(ev.value.data.evaluations || []);
           if (b.status === 'fulfilled') setBadges(b.value.data.badges || []);
-          if (pts.status === 'fulfilled') setTotalPoints(pts.value.data.totalPoints || 0);
+          if (pts.status === 'fulfilled') {
+            setTotalPoints(pts.value.data.totalPoints || 0);
+            setPointsHistory(pts.value.data.history || []);
+            setPointId(pts.value.data.pointId || null);
+          }
+          if (autoEvalRes.status === 'fulfilled') {
+            setAutoEval(autoEvalRes.value.data || { stars: 0, label: '', studentPoints: 0, schoolAverage: 0, percentage: 0 });
+          }
         }
       } catch (err) { console.error(err); } finally { setLoading(false); }
     };
@@ -78,6 +99,58 @@ export default function StudentProfile() {
     } catch (err) { toast.error('فشل الحفظ'); } finally { setSaving(false); }
   };
 
+  const handlePointsSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await api.post('/points/teacher-award', { ...pointsForm, studentId: id });
+      toast.success(res.data.message || 'تم منح النقاط');
+      setTotalPoints(res.data.totalPoints);
+      setShowPointsModal(false);
+      setPointsForm({ points: 1, reason: '' });
+      fetchPoints();
+    } catch (err) { toast.error(err.response?.data?.error || 'فشل منح النقاط'); } finally { setSaving(false); }
+  };
+
+  const fetchPoints = async () => {
+    try {
+      const res = await api.get(`/points/${id}`);
+      setTotalPoints(res.data.totalPoints || 0);
+      setPointsHistory(res.data.history || []);
+      setPointId(res.data.pointId || null);
+    } catch (err) { console.error(err); }
+  };
+
+  const handleEditPoint = (entry) => {
+    setEditingPoint(entry);
+    setEditPointForm({ points: entry.points, reason: entry.reason });
+    setShowEditPointModal(true);
+  };
+
+  const handleEditPointSubmit = async (e) => {
+    e.preventDefault();
+    if (!pointId || !editingPoint) return;
+    setSaving(true);
+    try {
+      const res = await api.put(`/points/${pointId}/history/${editingPoint._id}`, editPointForm);
+      toast.success(res.data.message || 'تم التعديل');
+      setTotalPoints(res.data.totalPoints);
+      setShowEditPointModal(false);
+      fetchPoints();
+    } catch (err) { toast.error(err.response?.data?.error || 'فشل التعديل'); } finally { setSaving(false); }
+  };
+
+  const handleDeletePoint = async (entry) => {
+    if (!pointId) return;
+    if (!confirm(`هل تريد حذف ${entry.points} نقطة (${entry.reason})؟`)) return;
+    try {
+      const res = await api.delete(`/points/${pointId}/history/${entry._id}`);
+      toast.success(res.data.message || 'تم الحذف');
+      setTotalPoints(res.data.totalPoints);
+      fetchPoints();
+    } catch (err) { toast.error(err.response?.data?.error || 'فشل الحذف'); }
+  };
+
   if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin text-emerald-500" size={40} /></div>;
   if (!student) return <div className="text-center py-20 text-gray-500">الطفل غير موجود</div>;
 
@@ -88,6 +161,7 @@ export default function StudentProfile() {
     { id: 'ijazat', label: 'الإجازات', icon: Award },
     { id: 'evaluations', label: 'التقييمات', icon: Star },
     { id: 'badges', label: 'الشارات', icon: Award },
+    { id: 'points', label: 'النقاط', icon: Coins },
   ];
 
   return (
@@ -119,6 +193,18 @@ export default function StudentProfile() {
                 <h3 className="text-lg font-bold">التقييمات</h3>
                 <button onClick={() => setShowEvalModal(true)} className="flex items-center gap-1 text-sm bg-amber-100 text-amber-700 px-3 py-1.5 rounded-lg hover:bg-amber-200"><Plus size={16} /> إضافة تقييم</button>
               </div>
+              {autoEval.stars > 0 && (
+                <div className="mb-4 p-3 bg-gradient-to-br from-amber-50 to-yellow-50 rounded-xl border border-amber-200">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
+                    <span className="text-sm font-bold text-amber-700">التقييم التلقائي (هذا الشهر):</span>
+                    <div className="flex gap-0.5">
+                      {[1,2,3,4,5].map(s => <Star key={s} size={16} className={s <= autoEval.stars ? 'text-amber-500 fill-amber-500' : 'text-gray-300'} />)}
+                    </div>
+                    <span className="text-sm font-bold text-amber-700">{autoEval.label}</span>
+                  </div>
+                  <p className="text-xs text-gray-600">نقاطك: {autoEval.studentPoints} | متوسط المدرسة: {autoEval.schoolAverage} | النسبة: {autoEval.percentage}%</p>
+                </div>
+              )}
               {evaluations.length === 0 ? <p className="text-gray-500 text-center py-8">لا يوجد تقييمات بعد</p> : (
                 <div className="space-y-3">
                   {evaluations.map(ev => (
@@ -137,12 +223,52 @@ export default function StudentProfile() {
             </div>
           )}
 
+          {/* النقاط */}
+          {activeTab === 'points' && (
+            <div>
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-bold">سجل النقاط</h3>
+                <button onClick={() => setShowPointsModal(true)} className="flex items-center gap-1 text-sm bg-emerald-100 text-emerald-700 px-3 py-1.5 rounded-lg hover:bg-emerald-200"><Plus size={16} /> منح نقاط</button>
+              </div>
+              <div className="mb-4 p-4 bg-gradient-to-br from-emerald-50 to-teal-50 rounded-xl border border-emerald-100 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-xl flex items-center justify-center text-white shadow-md"><Coins size={24} /></div>
+                  <div>
+                    <p className="text-sm text-gray-500">الرصيد الإجمالي</p>
+                    <p className="text-3xl font-bold text-emerald-700">{totalPoints}</p>
+                  </div>
+                </div>
+              </div>
+              {pointsHistory.length === 0 ? <p className="text-gray-500 text-center py-8">لا يوجد سجلات نقاط بعد</p> : (
+                <div className="space-y-3">
+                  {pointsHistory.map(entry => (
+                    <div key={entry._id} className="p-4 border rounded-lg bg-gradient-to-br from-emerald-50 to-teal-50 flex justify-between items-start gap-4">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-2xl font-bold text-emerald-700">+{entry.points}</span>
+                          <span className="text-sm text-gray-500">نقطة</span>
+                        </div>
+                        <p className="text-sm text-gray-700 font-medium">{entry.reason}</p>
+                        <p className="text-xs text-gray-400 mt-1">بواسطة: {entry.teacherName || '-'} | {new Date(entry.date).toLocaleDateString('ar-DZ')}</p>
+                      </div>
+                      <div className="flex gap-1">
+                        <button onClick={() => handleEditPoint(entry)} className="p-2 text-amber-600 hover:bg-amber-100 rounded-lg transition-all" title="تعديل"><Pencil size={16} /></button>
+                        <button onClick={() => handleDeletePoint(entry)} className="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-all" title="حذف"><Trash2 size={16} /></button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* الشارات */}
           {activeTab === 'badges' && (
             <div>
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-lg font-bold">الشارات</h3>
                 <button onClick={() => setShowBadgeModal(true)} className="flex items-center gap-1 text-sm bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-lg hover:bg-indigo-200"><Plus size={16} /> منح شارة</button>
+                <button onClick={() => setShowPointsModal(true)} className="flex items-center gap-1 text-sm bg-emerald-100 text-emerald-700 px-3 py-1.5 rounded-lg hover:bg-emerald-200"><Plus size={16} /> منح نقاط</button>
               </div>
               {badges.length === 0 ? <p className="text-gray-500 text-center py-8">لا يوجد شارات بعد</p> : (
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -186,6 +312,52 @@ export default function StudentProfile() {
         </div>
       )}
 
+      {/* نافذة منح نقاط */}
+      {showPointsModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl w-full max-w-md p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-bold">منح نقاط</h3>
+              <button onClick={() => setShowPointsModal(false)} className="text-gray-400"><X size={24} /></button>
+            </div>
+            <form onSubmit={handlePointsSubmit} className="space-y-3">
+              <div>
+                <label className="text-sm text-gray-600 mb-1 block">عدد النقاط (1 - 100)</label>
+                <input type="number" min="1" max="100" value={pointsForm.points} onChange={e => setPointsForm({...pointsForm, points: parseInt(e.target.value) || 1})} required className="w-full p-2 border rounded" />
+              </div>
+              <div>
+                <label className="text-sm text-gray-600 mb-1 block">السبب</label>
+                <input placeholder="مثال: مشاركة ممتازة في الحلقة" value={pointsForm.reason} onChange={e => setPointsForm({...pointsForm, reason: e.target.value})} required className="w-full p-2 border rounded" />
+              </div>
+              <button type="submit" disabled={saving} className="w-full py-2 bg-emerald-600 text-white rounded font-bold hover:bg-emerald-700">{saving ? 'حفظ...' : 'منح النقاط'}</button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* نافذة تعديل النقاط */}
+      {showEditPointModal && editingPoint && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl w-full max-w-md p-6">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-xl font-bold">تعديل النقاط</h3>
+              <button onClick={() => setShowEditPointModal(false)} className="text-gray-400"><X size={24} /></button>
+            </div>
+            <form onSubmit={handleEditPointSubmit} className="space-y-3">
+              <div>
+                <label className="text-sm text-gray-600 mb-1 block">عدد النقاط (1 - 100)</label>
+                <input type="number" min="1" max="100" value={editPointForm.points} onChange={e => setEditPointForm({...editPointForm, points: parseInt(e.target.value) || 1})} required className="w-full p-2 border rounded" />
+              </div>
+              <div>
+                <label className="text-sm text-gray-600 mb-1 block">السبب</label>
+                <input placeholder="السبب" value={editPointForm.reason} onChange={e => setEditPointForm({...editPointForm, reason: e.target.value})} required className="w-full p-2 border rounded" />
+              </div>
+              <button type="submit" disabled={saving} className="w-full py-2 bg-amber-600 text-white rounded font-bold hover:bg-amber-700">{saving ? 'حفظ...' : 'حفظ التعديل'}</button>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* نافذة منح شارة */}
       {showBadgeModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
@@ -206,5 +378,16 @@ export default function StudentProfile() {
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
 
 

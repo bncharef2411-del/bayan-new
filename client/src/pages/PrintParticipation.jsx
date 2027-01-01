@@ -44,7 +44,7 @@ export default function PrintParticipation() {
             <div className="absolute bottom-2 right-2 w-16 h-16 border-b-4 border-r-4 border-amber-500 rounded-br-xl"></div>
             <div className="absolute bottom-2 left-2 w-16 h-16 border-b-4 border-l-4 border-amber-500 rounded-bl-xl"></div>
 
-            <div className="text-center mb-10 relative z-10">
+            <div className="print-header text-center mb-10 relative z-10">
               {cornerLogo && mainLogo ? (
                 <div className="flex justify-between items-center mb-4">
                   <div className="w-24 flex justify-start">
@@ -88,7 +88,7 @@ export default function PrintParticipation() {
               <p className="text-2xl text-gray-600">بسم الله الرحمن الرحيم</p>
             </div>
 
-            <div className="text-center mb-12 relative z-10 px-4">
+            <div className="print-content text-center mb-12 relative z-10 px-4">
               <p className="text-2xl md:text-3xl leading-[2.5] text-gray-800">
                 تُمنح هذه الشهادة للطالب/الطالبة:
                 <br />
@@ -101,7 +101,7 @@ export default function PrintParticipation() {
               <p className="text-xl text-gray-600 mt-10">نسأل الله له التوفيق والسداد.</p>
             </div>
 
-            <div className="flex justify-between items-end mt-20 relative z-10 px-8 md:px-16">
+            <div className="print-footer flex justify-between items-end mt-20 relative z-10 px-8 md:px-16">
               <div className="text-center">
                 <p className="text-gray-500 text-xl mb-2">مدير المدرسة / الشيخ</p>
                 <p className="font-bold text-2xl text-gray-800">{school?.sheikhName || '................'}</p>
@@ -121,5 +121,6 @@ export default function PrintParticipation() {
     </div>
   );
 }
+
 
 

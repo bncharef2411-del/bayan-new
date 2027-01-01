@@ -9,10 +9,17 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 export default function Dashboard() {
   const { user } = useAuth();
   const [stats, setStats] = useState({ students: 0, quran: 0, attendanceToday: 0, ijazat: 0 });
+  const [leaderboard, setLeaderboard] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get('/stats').then((res) => setStats(res.data)).catch(console.error).finally(() => setLoading(false));
+    Promise.all([
+      api.get('/stats'),
+      api.get('/points/leaderboard/all')
+    ]).then(([statsRes, lbRes]) => {
+      setStats(statsRes.data);
+      setLeaderboard(lbRes.data.leaderboard || []);
+    }).catch(console.error).finally(() => setLoading(false));
   }, []);
 
   const cards = [
@@ -20,6 +27,7 @@ export default function Dashboard() {
     { title: 'سجل الحفظ', value: stats.quran, icon: BookOpen, color: 'from-blue-500 to-indigo-600', path: '/quran', bg: 'bg-blue-50' },
     { title: 'الحضور', value: stats.attendanceToday, icon: Calendar, color: 'from-amber-500 to-orange-600', path: '/attendance', bg: 'bg-amber-50' },
     { title: 'الإجازات', value: stats.ijazat, icon: Award, color: 'from-purple-500 to-pink-600', path: '/ijazat', bg: 'bg-purple-50' },
+    { title: 'المتصدرون', value: leaderboard.length, icon: Trophy, color: 'from-amber-500 to-orange-600', path: '/leaderboard', bg: 'bg-amber-50' },
   ];
 
   const chartData = [
@@ -46,7 +54,7 @@ export default function Dashboard() {
           <div className="flex justify-center py-12"><Loader2 className="animate-spin text-emerald-500" size={40} /></div>
         ) : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
               {cards.map((card, i) => {
                 const Icon = card.icon;
                 return (
@@ -134,4 +142,7 @@ export default function Dashboard() {
     </div>
   );
 }
+
+
+
 

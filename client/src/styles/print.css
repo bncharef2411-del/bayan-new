@@ -1,0 +1,70 @@
+﻿/* ============================================
+   نظام طباعة موحّد A4 لكل المنصة
+   ============================================ */
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  /* إزالة هوامش ورأس/تذييل المتصفح */
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    overflow: hidden !important;
+  }
+
+  /* إخفاء العناصر غير المطبوعة */
+  .no-print,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  /* الورقة: A4 كاملة + هوامش داخلية ثابتة */
+  .print-page {
+    width: 210mm !important;
+    height: 297mm !important;
+    min-height: 297mm !important;
+    max-height: 297mm !important;
+    padding: 15mm !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    page-break-after: always !important;
+    background: #fdfbf7 !important;
+  }
+  .print-page:last-child {
+    page-break-after: auto !important;
+  }
+
+  /* الرأس: لا ينكمش */
+  .print-header {
+    flex-shrink: 0 !important;
+  }
+
+  /* المحتوى: يملأ المساحة + توسيط عمودي */
+  .print-content {
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+  }
+
+  /* التوقيع: في الأسفل */
+  .print-footer {
+    flex-shrink: 0 !important;
+    margin-top: auto !important;
+  }
+
+  /* إزالة الظلال */
+  .print-page * {
+    box-shadow: none !important;
+  }
+}
